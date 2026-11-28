@@ -1,14 +1,10 @@
 import { generateKeyPairSync } from "node:crypto";
 import dc from "node:diagnostics_channel";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
 import { fetch as dbFetch, getPool, sql } from "../src/db.ts";
 import { planPhases } from "../src/dials.ts";
 import { config } from "../src/env.ts";
-import * as latex from "../src/latex.ts";
 import { GRADER_PROMPT_V1, type LLMConfig, REVIEW_EXAMPLE, REWRITE_LINE_PROMPT, SYSTEM_CONFIG, SYSTEM_PROMPT_V1, UNTRUSTED_INPUT } from "../src/llm.ts";
 import { RUNGS } from "../src/review.ts";
 import { client, type RequestOptions } from "./helpers/client.ts";
@@ -693,45 +689,6 @@ describe("interviews", () => {
         });
         expect((await (await client.get(`/api/resumes/${rid}/review`)).json<{ rewrites: { rewrite: string }[] }>()).rewrites[0].rewrite.startsWith("Owned the payroll export")).toBe(true);
         expect((await client.delete(`/api/resumes/${rid}`)).status).toBe(204);
-    });
-
-    it("resume_preview_compiles_latex_and_rejects_plain_text", async () => {
-        const source = "\\documentclass{article}\\begin{document}Alex Mender\\end{document}";
-        expect((await client.post("/api/resumes/preview", { json: { text: "plain text, no documentclass" } })).status).toBe(422);
-        if (!latex.available()) {
-            expect((await client.post("/api/resumes/preview", { json: { text: source } })).status).toBe(503);
-            return;
-        }
-        const got = await client.post("/api/resumes/preview", { json: { text: source } });
-        expect(got.status).toBe(200);
-        expect((await got.text()).slice(0, 4)).toBe("%PDF");
-        expect(got.headers.get("content-type")).toBe("application/pdf");
-        const broken = await client.post("/api/resumes/preview", { json: { text: "\\documentclass{article}\\begin{document}\\nosuchcommand\\end{document}" } });
-        expect(broken.status).toBe(422);
-        expect((await broken.json<{ detail: string }>()).detail).toContain("Undefined control sequence");
-    });
-
-    // These two need a real pdflatex, which this host does not have: they skip out loud rather than pass
-    // having asserted nothing. tests/test_latex.test.ts covers the module itself through a fake engine.
-    it.skipIf(!latex.available())("resume_preview_refuses_to_read_outside_its_own_directory", async () => {
-        const directory = await mkdtemp(join(tmpdir(), "mxt-preview-"));
-        try {
-            const secret = join(directory, "secret.tex");
-            await writeFile(secret, "TOPSECRET", "utf-8");
-            const got = await client.post("/api/resumes/preview", { json: { text: `\\documentclass{article}\\begin{document}\\input{${join(directory, "secret")}}\\end{document}` } });
-            expect(got.status).toBe(422);
-            const detail = (await got.json<{ detail: string }>()).detail;
-            expect(detail.includes("secret") || detail.includes("LaTeX Error")).toBe(true);
-            expect(detail).not.toContain("TOPSECRET");
-        } finally {
-            await rm(directory, { recursive: true, force: true });
-        }
-    });
-
-    it.skipIf(!latex.available())("resume_preview_says_so_when_a_document_has_no_pages", async () => {
-        const got = await client.post("/api/resumes/preview", { json: { text: "\\documentclass{article}\n\\begin{document}\n\\end{document}" } });
-        expect(got.status).toBe(422);
-        expect((await got.json<{ detail: string }>()).detail.toLowerCase()).toContain("no pages");
     });
 
     it("round_trip_budget", async () => {

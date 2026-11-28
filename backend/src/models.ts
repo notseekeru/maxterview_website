@@ -139,11 +139,6 @@ export const ResumeCreate = z.object({
 });
 export type ResumeCreate = z.infer<typeof ResumeCreate>;
 
-export const LatexSource = z.object({
-    text: ResumeText,
-});
-export type LatexSource = z.infer<typeof LatexSource>;
-
 export const ResumeExtract = z.object({
     text: z.string(),
     pages: Int,

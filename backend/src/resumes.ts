@@ -58,7 +58,7 @@ async function parse(data: Uint8Array): Promise<ResumeExtract> {
                 const content = await page.getTextContent();
                 chunk = content.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : "")).join("");
             } catch {
-                // One unreadable page must not cost the whole import (pdfjs raises many types on
+                // One unreadable page must not cost the whole import (unpdf raises many types on
                 // malformed content, and its message is attacker-controlled: log the fact, never it).
                 log.warning("resume.page_unreadable", { page: index + 1 });
                 truncated = true;

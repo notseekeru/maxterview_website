@@ -6,9 +6,8 @@ import { chatConfig, spendChatTurnOrFail } from "../chatconfig.ts";
 import { fetch, fetchrow, sql } from "../db.ts";
 import { config } from "../env.ts";
 import { HttpError, jsonBody as jsonBodyText, validationError } from "../errors.ts";
-import * as latex from "../latex.ts";
 import { isStub, type ReviewDraft, reviewResume, rewriteLine } from "../llm.ts";
-import { LatexSource, Resume, ResumeCreate, ResumeExtract, ResumeReview, ResumeSummary, ReviewRewriteRequest } from "../models.ts";
+import { Resume, ResumeCreate, ResumeExtract, ResumeReview, ResumeSummary, ReviewRewriteRequest } from "../models.ts";
 import { ExtractError, extractPdf, sanitize } from "../resumes.ts";
 import { claim, LINE_MAX, MAX_REWRITES, readsAt, sourceHash } from "../review.ts";
 
@@ -192,23 +191,4 @@ resumes.post("/resumes/:resume_id/review/rewrite", async (c) => {
     const saved = await fetchrow(sql`UPDATE resume_reviews SET review = ${stored} WHERE resume_id = ${resumeId} RETURNING review, created_at`);
     assert(saved !== undefined);
     return c.json(reviewResponse(saved.review, saved.created_at as string, false));
-});
-
-// The LaTeX preview compiles the text in the request, not the stored row: an editor has to render the
-// edit the candidate is typing. Ownership is the only thing this needs from the database.
-resumes.post("/resumes/preview", async (c) => {
-    await getCurrentUser(c);
-    const body = LatexSource.safeParse(await jsonBody(c));
-    if (!body.success) throw validationError(body.error);
-    if (!body.data.text.includes("\\documentclass")) throw new HttpError(422, "That is not a LaTeX document: it needs a \\documentclass line.");
-    if (!latex.available()) throw new HttpError(503, "No LaTeX engine is installed on this deployment.");
-    let pdf: Buffer;
-    try {
-        pdf = await latex.compilePdf(body.data.text);
-    } catch (error) {
-        if (error instanceof latex.CompileBusy) return c.json({ detail: "The preview is busy. Try again in a moment." }, 503, { "retry-after": "5" });
-        if (error instanceof latex.CompileError) throw new HttpError(422, error.detail);
-        throw error;
-    }
-    return c.body(new Uint8Array(pdf), 200, { "content-type": "application/pdf", "cache-control": "no-store" });
 });

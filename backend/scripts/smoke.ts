@@ -15,7 +15,6 @@ const DSN = `${BASE_DSN.slice(0, BASE_DSN.lastIndexOf("/") + 1)}${DB_NAME}`;
 
 const ALICE = "smoke-alice";
 const BOB = "smoke-bob";
-const LATEX = "\\documentclass{article}\\begin{document}Smoke test.\\end{document}";
 
 const STREAM_DELTAS = ["Tell me about the last system you owned end to end. ", "What broke, and what did you change after it?"];
 
@@ -275,18 +274,14 @@ async function runLegs(): Promise<void> {
         return { status: "PASS", detail: `feedback + offer, ${calls.length} stub calls` };
     });
 
-    await runLeg("e resume extract + preview", async () => {
+    await runLeg("e resume extract", async () => {
         const form = new FormData();
         form.append("file", new Blob([new Uint8Array(miniPdf("Hello Resume"))], { type: "application/pdf" }), "resume.pdf");
         const extract = await request("POST", "/resumes/extract", { sub: ALICE, body: form });
         assert.equal(extract.status, 200, `POST /resumes/extract answered ${extract.status}: ${extract.text.slice(0, 200)}`);
         const text = String(json(extract).text ?? "");
         assert.ok(text.includes("Hello Resume"), `the extracted text is ${JSON.stringify(text.slice(0, 80))}`);
-        const preview = await request("POST", "/resumes/preview", { sub: ALICE, json: { text: LATEX } });
-        if (preview.status === 503 && preview.text.includes("No LaTeX engine")) return { status: "SKIP", detail: "pdflatex not installed: extraction passed, preview not exercised" };
-        assert.equal(preview.status, 200, `POST /resumes/preview answered ${preview.status}: ${preview.text.slice(0, 200)}`);
-        assert.ok(preview.text.startsWith("%PDF"), "the preview is not a PDF");
-        return { status: "PASS", detail: "text extracted, preview compiled" };
+        return { status: "PASS", detail: "text extracted" };
     });
 
     await runLeg("g paymongo checkout + webhook", async () => {

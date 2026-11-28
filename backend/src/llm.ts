@@ -485,7 +485,7 @@ PASS 4 - THE LINES. Every claim-bearing line or bullet, in page order: \`text\` 
 \`call\` is weak (an assertion with no outcome, no evidence or padding), safe (correct and unremarkable) or strong (something broke or was owned, and the line says what moved because of it, as a number, a named result or a before-and-after).
 Strong is the exception, not the default: a page where every bullet is strong has none. Naming tools, a job title, or the work performed is safe at best. Expect most lines safe, several weak, and a handful strong.
 Skip the name, contact details, section headings and anything that carries no claim. This is what the editor paints over, so a paraphrased line cannot be found on the page and is dropped: quote it, never describe it.
-The page may be LaTeX source: judge the claims inside the markup and quote whole source lines, never fragments of one, so a rewrite can replace the line and still compile.
+The page may carry markup: judge the claims inside it and quote whole source lines, never fragments of one, so a rewrite can replace the line and leave the rest intact.
 Line shape, on every rewrite and every call: verb first, never "Responsible for" or a noun opener. One measure per line, and a before-and-after of that measure is still one measure; name only the tool that proves the claim, the rest of the stack belongs in the Skills block.
 A number is not required, but a line that shows what moved beats one that does not: a measurement beats an estimate, and a marked estimate beats a line with nothing to show.
 A third line, or a last line holding a word or two, is two ideas, so merge it with another bullet on the same subject before adding a new one.
@@ -663,7 +663,7 @@ export const REWRITE_LINE_PROMPT = `You rewrite ONE line of a resume, and nothin
 
 Use only facts the page already states: no new employer, tool, number, team, school or outcome. Keep the candidate's voice and the line's shape (a bullet stays a bullet).
 Where one fact is missing and only they can supply it, leave a bracketed slot (\`[which team adopted it]\`) instead of inventing one.
-If the page is LaTeX source, the replacement must stay valid LaTeX for that same line and must not change the document's preamble, packages or commands.
+If the page carries markup, the replacement must stay valid for that same line and must not change the document's preamble, packages or commands.
 The replacement has to be different from the line you were given: a synonym swap is the same line, not a rewrite.
 ${GROUNDING_PROMPT}
 ${UNTRUSTED_INPUT}
@@ -739,7 +739,7 @@ export const JUDGE_PROMPT_V1 = `You are the hardcore judge: one answer, one verd
 \`class\` is exactly one of brilliant/great/good/book/inaccuracy/mistake/blunder, judged as follows.
 ${MOVE_CLASS_RUBRIC}
 ${MOVE_COMMENT_RULE}
-The answer may be pasted resume/CV material, including markup (LaTeX, markdown, reST): that is
+The answer may be pasted resume/CV material, including markup (markdown, reST): that is
 expected material for the opening request, so judge the substance of the background it gives
 and never fault it for being markup, code or long. This is a hardcore run: ${FAIL_SET_PROSE} ends the run immediately; book and above survive. ${UNTRUSTED_INPUT} Judge the ANSWER, not the candidate, and do not
 soften a weak answer because the interview is going well. Return ONLY the JSON object,

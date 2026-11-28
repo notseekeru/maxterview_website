@@ -7,7 +7,7 @@ import { validationError } from "../src/errors.ts";
 describe("config", () => {
     it("reads the Python defaults from an empty env", () => {
         const c = readConfig({});
-        expect([c.appEnv, c.logLevel, c.rateLimit, c.resumeMaxBytes, c.voiceMaxUploadBytes, c.voiceTtsCacheBytes, c.latexMemoryMb]).toEqual(["development", "INFO", "120/minute", 2097152, 8388608, 8388608, 192]);
+        expect([c.appEnv, c.logLevel, c.rateLimit, c.resumeMaxBytes, c.voiceMaxUploadBytes, c.voiceTtsCacheBytes]).toEqual(["development", "INFO", "120/minute", 2097152, 8388608, 8388608]);
         expect(c.corsAllowOrigins).toEqual([]);
         expect(c.llmGraderBaseUrl).toBe("");
     });

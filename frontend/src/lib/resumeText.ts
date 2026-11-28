@@ -60,7 +60,7 @@ export function lineOf(text: string, quote: string): number | null {
 }
 
 // One quote in, one line out: a wrapped bullet collapses into the single rewritten line, and the rest
-// of the document keeps its shape (which LaTeX cares about).
+// of the document keeps its shape.
 export function replaceLine(text: string, source: string, rewrite: string): string | null {
     const lines = text.split("\n");
     const span = locate(lines.map(flatten), source);

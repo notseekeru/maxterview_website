@@ -1,6 +1,5 @@
 import { type ChangeEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { LATEX_CLASS, tokenize } from "@/lib/latex";
 import { callByLine, type LineCall, lineOf, type QuotedLine } from "@/lib/resumeText";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +21,6 @@ export function HighlightedTextarea({
     value,
     onChange,
     lines,
-    latex,
     placeholder,
     focus,
     ghost,
@@ -32,7 +30,6 @@ export function HighlightedTextarea({
     value: string;
     onChange: (value: string) => void;
     lines: QuotedLine[];
-    latex: boolean;
     placeholder: string;
     focus?: { quote: string; n: number } | null;
     ghost?: { quote: string; rewrite: string } | null;
@@ -149,14 +146,7 @@ export function HighlightedTextarea({
                     return (
                         // biome-ignore lint/suspicious/noArrayIndexKey: a resume line has no id and repeats verbatim by design
                         <span key={index} className={cn("text-foreground", call && !ghosted && MARK[call], call && "underline", ghosted && "bg-primary/15")}>
-                            {latex
-                                ? tokenize(row).map((token, at) => (
-                                      // biome-ignore lint/suspicious/noArrayIndexKey: token order is the line itself
-                                      <span key={at} className={token.kind === "plain" || call ? undefined : LATEX_CLASS[token.kind]}>
-                                          {token.text}
-                                      </span>
-                                  ))
-                                : row}
+                            {row}
                             {"\n"}
                         </span>
                     );

@@ -24,17 +24,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS runtime
 
-# The resume preview shells out to pdflatex (src/latex.ts) and 503s without it. Same package set as the
-# Python image: the shipped preamble needs geometry, fontenc, lmodern, enumitem, titlesec and hyperref,
-# all covered by latex-extra. texlive-fonts-extra stays out: its families are never loaded.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern \
-    && rm -rf /usr/share/texlive/texmf-dist/doc /usr/share/texlive/texmf-dist/source /usr/share/doc /usr/share/man \
-    && find /usr/share/texlive/texmf-dist -type d -empty -delete \
-    && mktexlsr \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
 
 COPY package.json ./

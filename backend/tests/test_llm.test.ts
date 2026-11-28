@@ -682,12 +682,12 @@ describe("llm", () => {
 
     it("judge answer labels the opening turn", async () => {
         // Regression (real run): the opener is a frontend-only bubble that is never persisted, so turn 1 was judged
-        // against an empty question and a pasted LaTeX resume read as "not an answer" -> hardcore killed the run.
+        // against an empty question and a pasted resume in markup read as "not an answer" -> hardcore killed the run.
         const requests = stubCompletions(() => '{"class": "book"}');
-        expect(await llm.judgeAnswer("", "\\documentclass[10pt,letterpaper]{article}...", REAL, 1)).toEqual({ cls: "book", comment: null });
+        expect(await llm.judgeAnswer("", "# Alex Mender\n\n## SKILLS\n\n- Go & Rust\n- Led the payroll export", REAL, 1)).toEqual({ cls: "book", comment: null });
         const [request] = requests;
         expect(request.user.startsWith(`Question: ${llm.OPENING_QUESTION}`)).toBe(true);
-        expect(request.system).toContain("LaTeX");
+        expect(request.system).toContain("markup");
         expect(request.system).toContain("resume");
     });
 

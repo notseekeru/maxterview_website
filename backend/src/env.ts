@@ -52,12 +52,6 @@ export type Config = {
     llmProApiKey: string;
     resumePromptChars: number;
 
-    latexTimeout: number;
-    latexConcurrency: number;
-    latexQueueWait: number;
-    latexMemoryMb: number;
-    path: string;
-
     resumeMaxBytes: number;
     resumeMaxPages: number;
     resumeMaxChars: number;
@@ -82,11 +76,6 @@ function str(env: Env, key: string, fallback: string): string {
 
 function int(env: Env, key: string, fallback: number): number {
     const parsed = Number.parseInt(env[key] ?? "", 10);
-    return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function float(env: Env, key: string, fallback: number): number {
-    const parsed = Number.parseFloat(env[key] ?? "");
     return Number.isFinite(parsed) ? parsed : fallback;
 }
 
@@ -159,12 +148,6 @@ export function readConfig(env: Env = process.env): Config {
         llmProModel: str(env, "LLM_PRO_MODEL", ""),
         llmProApiKey: str(env, "LLM_PRO_API_KEY", ""),
         resumePromptChars: int(env, "RESUME_PROMPT_CHARS", 8000),
-
-        latexTimeout: float(env, "LATEX_TIMEOUT", 20),
-        latexConcurrency: int(env, "LATEX_CONCURRENCY", 2),
-        latexQueueWait: float(env, "LATEX_QUEUE_WAIT", 5),
-        latexMemoryMb: int(env, "LATEX_MEMORY_MB", 192),
-        path: str(env, "PATH", "/usr/bin:/bin"),
 
         resumeMaxBytes: int(env, "RESUME_MAX_BYTES", 2 * 1024 * 1024),
         resumeMaxPages: int(env, "RESUME_MAX_PAGES", 15),

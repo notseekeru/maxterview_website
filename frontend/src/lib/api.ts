@@ -234,12 +234,6 @@ export async function retryRewrite(id: string, source: string): Promise<ResumeRe
     return data;
 }
 
-// Compiles what is in the editor, not what is saved: the preview follows the typing.
-export async function compileLatex(text: string): Promise<Blob> {
-    const { data } = await api.post<Blob>("/resumes/preview", { text }, { responseType: "blob" });
-    return data;
-}
-
 export interface InterviewDimensions {
     count: number;
     recent_n: number;

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HighlightedTextarea } from "@/components/HighlightedTextarea";
-import { LatexPreview } from "@/components/LatexPreview";
 import { Page } from "@/components/PagePrimitives";
 import { ResumeReviewView } from "@/components/ResumeReviewView";
 import { Button } from "@/components/ui/button";
@@ -8,9 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { StateNote } from "@/components/ui/state";
 import { apiDetail, createResume, deleteResume, extractResume, getResume, getResumeReview, getUsage, httpStatus, listResumes, type Resume as ResumeRecord, type ResumeReview, type ResumeSummary, retryRewrite, reviewResume, updateResume } from "@/lib/api";
-import { isLatex } from "@/lib/latex";
 import { replaceLine } from "@/lib/resumeText";
-import { toLatex } from "@/lib/toLatex";
 import { cn } from "@/lib/utils";
 
 interface Draft {
@@ -201,17 +198,6 @@ export function ResumePage() {
         }
     }
 
-    // The LaTeX preview only exists once the text is a document, so the door to it is a button: the same
-    // click that explains the option is the one that turns it on, and undo is right there if it is not wanted.
-    function convertToLatex() {
-        const next = toLatex(draft.text);
-        remember();
-        burst.current = 0;
-        setHover(null);
-        setDraft((d) => ({ ...d, text: next }));
-        setNotice(draft.id ? "Converted to LaTeX. Check the structure on the right, then Save." : "Converted to LaTeX. Save it to see the preview.");
-    }
-
     const suggestions = useMemo(() => (review?.rewrites ?? []).filter((line) => !finished.has(line.source)).map(({ source, rewrite }) => ({ source, rewrite })), [review, finished]);
 
     function fail(e: unknown, fallback: string) {
@@ -365,7 +351,6 @@ export function ResumePage() {
     const atCap = limit !== null && rows.length >= limit;
     const active = rows.find((r) => r.id === draft.id);
     const dirty = draft.id === null ? !!draft.name.trim() || !!draft.text.trim() : !!active && (active.name !== draft.name || active.chars !== draft.text.length);
-    const latex = isLatex(draft.text);
 
     return (
         <Page title="Resume" wide>
@@ -433,7 +418,7 @@ export function ResumePage() {
                     // AI HERE: paired panels fit the viewport and scroll inside, so the resume and the review
                     // stay readable side by side. The ceiling is the hard-coded header height in the calc: if
                     // the stack above the grid changes, this offset is wrong. Upgrade path is a measured offset.
-                    <div className={cn("grid gap-4", draft.id && !importing && "xl:h-[calc(100dvh-10rem)]", draft.id && !importing && (latex ? "xl:grid-cols-3" : "xl:grid-cols-2"))}>
+                    <div className={cn("grid gap-4", draft.id && !importing && "xl:h-[calc(100dvh-10rem)]", draft.id && !importing && "xl:grid-cols-2")}>
                         <Card className="flex min-h-0 flex-col">
                             <CardHeader className="flex-row items-baseline justify-between space-y-0">
                                 <CardTitle>{draft.id ? "Resume" : "New resume"}</CardTitle>
@@ -466,13 +451,8 @@ export function ResumePage() {
                                         <label htmlFor="resume-text" className="text-sm font-medium leading-none">
                                             Resume text
                                         </label>
-                                        {!latex && draft.text.trim() !== "" && (
-                                            <button type="button" onClick={convertToLatex} title="Wrap this text in a LaTeX document so the PDF preview turns on" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
-                                                Convert to LaTeX
-                                            </button>
-                                        )}
                                     </div>
-                                    <HighlightedTextarea id="resume-text" value={draft.text} onChange={editText} focus={focusLine} ghost={hover ? { quote: hover.source, rewrite: hover.rewrite } : null} suggestions={suggestions} lines={review?.lines ?? []} latex={latex} placeholder="Paste your resume here…" />
+                                    <HighlightedTextarea id="resume-text" value={draft.text} onChange={editText} focus={focusLine} ghost={hover ? { quote: hover.source, rewrite: hover.rewrite } : null} suggestions={suggestions} lines={review?.lines ?? []} placeholder="Paste your resume here…" />
                                 </div>
                             </CardContent>
                             <div className="flex items-center gap-2 px-6 pb-6">
@@ -496,8 +476,6 @@ export function ResumePage() {
                                 )}
                             </div>
                         </Card>
-
-                        {draft.id && !importing && latex && <LatexPreview text={draft.text} lines={review?.lines ?? []} />}
 
                         {/* Saved text only: the review reads the row, so unsaved edits cannot be what it looks at. A new review is a new key: that is what drops the focused band and the all-levels toggle. */}
                         {draft.id && !importing && (
