@@ -3,7 +3,7 @@
 **Shipped (M10).** Quota backend + **PayMongo** (PHP-only, ₱99, one-time payment). **The shipping rail
 is `BILLING_MODE=period`** — one payment buys 30 days — because PayMongo enables Subscriptions only by
 hand (§4); provider-managed recurring stays implemented and dormant behind that one env var.
-Decisions: PLAN D10 (owner-scoping is a hard rule).
+Decisions: owner-scoping is a hard rule.
 
 ## 0. Limits & model (env-configurable, not hardcoded)
 
@@ -42,11 +42,11 @@ Decisions: PLAN D10 (owner-scoping is a hard rule).
   internal value only (DB column, JWT claim, PayMongo plan name); user-facing copy calls that tier
   **Pro** (`frontend/src/lib/plans.ts`). Runtime source of
   truth is `ClerkUser.tier` (JWT claim) **merged with an active `premium` row in `subscriptions`**,
-  so billing can elevate even when the JWT is stale — `billing.py::resolve_tier`.
+  so billing can elevate even when the JWT is stale — `billing.ts::resolveTier`.
 - **Consumption is NOT in the JWT**: the daily global turn counter is read from `turn_usage`,
   server-side per `(owner_id, UTC day)`.
 
-## 2. Enforcement (`billing.py` + `main.py`)
+## 2. Enforcement (`billing.ts` + `app.ts`)
 
 - **No per-interview or daily-interview cap**: `POST /interviews` is a plain INSERT.
 - **Daily global chat-turn cap, one credit per MODEL turn**: `POST /interviews/{id}/chat/opening`
@@ -59,7 +59,7 @@ Decisions: PLAN D10 (owner-scoping is a hard rule).
 - **Overage → lockout:** block new turns only. **Never delete, truncate, or hide existing user
   data** — reads stay fully available. Hard rule.
 - **No cache-aside** for the counters (DB-backed, per-user, low-frequency). `tier` is cached in the
-  JWT; JWKS in `auth.py`.
+  JWT; JWKS in `auth.ts`.
 - **`GET /billing/usage`** returns `tier`, the EFFECTIVE cap (`chat_turns_per_day_<tier>`),
   `chat_turns_used_today` / `chat_turns_remaining_today`, plus `billing_mode` and `premium_until`
   (period mode has no renewal for the UI to infer an
@@ -67,12 +67,12 @@ Decisions: PLAN D10 (owner-scoping is a hard rule).
 
 ## 3. Provider — PayMongo (period top-up shipped; subscriptions dormant)
 
-Implementation is **raw httpx against PayMongo** (`app/paymongo.py`, chosen over Xendit — see §4).
-Both modes write the **same** `subscriptions` row and are read by the same `billing.resolve_tier`, so
+Implementation is **raw fetch against PayMongo** (`backend/src/paymongo.ts`, chosen over Xendit — see §4).
+Both modes write the **same** `subscriptions` row and are read by the same `billing.resolveTier`, so
 the mode is a payment rail, not an entitlement model. Paths below are relative to the app's `/api`
 prefix (`curl localhost:8000/api/billing/checkout`).
 
-- **`POST /billing/checkout`** — **mode-blind**: `paymongo.start_checkout` dispatches on `BILLING_MODE`.
+- **`POST /billing/checkout`** — **mode-blind**: `paymongo.startCheckout` dispatches on `BILLING_MODE`.
   The customer's email comes from `auth.user_email`: the JWT claim if the instance puts one there,
   otherwise Clerk's Backend API (`CLERK_SECRET_KEY`). Clerk's default session token carries **no**
   `email` claim, so without the lookup every checkout is a **409** before any provider call.
@@ -87,10 +87,10 @@ prefix (`curl localhost:8000/api/billing/checkout`).
     are charged by PayMongo from the vaulted method.
   - **A second purchase is never a second charge.** A live paid period is refused outright, and a
     pending payment that is STILL payable is served again instead of refused: period mode asks the
-    provider about the stored intent (`paymongo._resume_or_block`), because closing the popup or
+    provider about the stored intent (`paymongo.resumeOrBlock`), because closing the popup or
     reloading must not strand the buyer for the code's whole life. A dead code frees the row, an
     intent already `succeeded` is credited, and one being processed is refused for that moment.
-    Subscription mode keeps PayMongo's 24h first-payment window (`paymongo._resubscribe_block`).
+    Subscription mode keeps PayMongo's 24h first-payment window (`paymongo.resubscribeBlock`).
 - **`POST /billing/cancel`** — PayMongo has **no billing portal**, so cancelling is ours: in
   subscription mode `DELETE` the subscription; in period mode there is nothing scheduled to stop.
   Either way the row goes `cancelled` and the paid period keeps serving (§5).
@@ -101,7 +101,7 @@ prefix (`curl localhost:8000/api/billing/checkout`).
   user un-entitled, so the window must be tunable without a code change.
 - **`POST /billing/webhook/simulate`** — **dev/test only** (404s in prod). PayMongo has no CLI, and
   requiring a tunnel for local webhooks is friction we skip.
-- **Rate limiting:** `/billing/webhook` is exempt (`app/ratelimit.py`) — a retry storm from the
+- **Rate limiting:** `/billing/webhook` is exempt (`ratelimit.ts`) — a retry storm from the
   provider's IPs shares one client key, and a 429 there would silently drop entitlement.
 - **Env:** `PAYMONGO_SECRET_KEY`, `PAYMONGO_WEBHOOK_SECRET`, `FRONTEND_BASE_URL`, `BILLING_MODE`,
   `PREMIUM_PRICE_CENTAVOS`, `PREMIUM_PERIOD_DAYS`; `PAYMONGO_PLAN_ID` in subscription mode only
@@ -160,7 +160,7 @@ in **live** mode (not just test). Read literally, the detail says the capability
 payment methods are configured for subscriptions, so it is downstream of the rejected e-wallets below.
 A one-time Payment Intent
 needs no account capability, so `BILLING_MODE=period` turns money into the **same** entitlement
-(`current_period_end`) with zero changes to `billing.py`, the quota model, `/billing/usage`, the schema or the
+(`current_period_end`) with zero changes to `billing.ts`, the quota model, `/billing/usage`, the schema or the
 DB. Accepted: no auto-renew (the billing page states the expiry; `PAYMONGO_PLAN_ID` is no longer
 needed to launch). Revisit if support ever enables Subscriptions: `BILLING_MODE=subscription`,
 nothing else. (Support email: support@paymongo.com; Fully Verified needs DTI + BIR 2303 for a PH sole
@@ -197,7 +197,7 @@ and Subscriptions.
 
 **Global/USD later.** PayMongo is PHP-only and PH-rail-only, so USD pricing needs a merchant-of-record
 (Paddle / Lemon Squeezy / Polar: they remit VAT and pay out to an unregistered PH individual — the only
-option before DTI/BIR exists). The seam is `paymongo.py` plus the `subscriptions.provider*` columns:
+option before DTI/BIR exists). The seam is `paymongo.ts` plus the `subscriptions.provider*` columns:
 a second module, not a rewrite.
 
 ## 5. Cancellation & billing terms
@@ -218,7 +218,7 @@ a second module, not a rewrite.
   it, and the first real refund shows up as either `paymongo.webhook.revoke` or
   `paymongo.webhook.unattributable_refund` in the logs.
 - **Period mode has no renewal, so nothing "fails":** the period lapses at `current_period_end` and
-  `resolve_tier` downgrades on the next read. `/billing/cancel` only marks the row `cancelled`, keeping
+  `resolveTier` downgrades on the next read. `/billing/cancel` only marks the row `cancelled`, keeping
   the paid time.
 - **Chargebacks/disputes apply to one-time payments, and this account has no dispute signal:**
   `dispute.created|resolved` are refused at webhook registration as invalid event types and
@@ -228,7 +228,7 @@ a second module, not a rewrite.
   not bans: the next purchase overwrites the row.
 - **Failed renewal / card declined: immediate downgrade, no grace.**
 - **Stale-JWT holes:** on downgrade, consult the server-side `subscriptions` row (recommended —
-  `resolve_tier` already does, and no session token carries a `tier` claim today: `auth.verify_jwt`
+  `resolveTier` already does, and no session token carries a `tier` claim today: `auth.verifyJwt`
   never sets one, so a revocation lands on the NEXT request; wiring that claim would reintroduce the
   staleness). On upgrade, Clerk must force a JWT refresh so "I paid and it didn't unlock" doesn't
   become a support ticket.

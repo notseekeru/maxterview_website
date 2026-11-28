@@ -10,15 +10,13 @@ hire/reject call, tips.
 
 Stack: **Hono on Node 24** (backend) + **React + TypeScript + Vite** (SPA) + **PostgreSQL 18**, run with
 Docker Compose. Frontend: Tailwind 4 + shadcn/ui + react-router.
-NvidiaNim, Neon Postgres, Cloudflare Workers AI, PayMongo,Grafana Cloud + Loki + Tempo
+NvidiaNim, Neon Postgres, Cloudflare Workers AI, PayMongo, Grafana Cloud + Loki + Tempo
 
 Docs:
 
-- `PLAN.md` — binding decisions and open milestones
 - `MONETIZATION.md` — billing spec (quotas + PayMongo period top-up, shipped)
 - `docs/interview-structure.md` — the interview's phases and the research behind each one
 - `OBSERVABILITY.md` — what telemetry ships, and what is deliberately parked
-- `VOICE.md` — voice: Cloudflare free tier, one engine, TTS + STT shipped and live in prod
 
 ---
 
@@ -80,7 +78,7 @@ only need the vars for the features you actually use. Check which are set (names
 | PayMongo ₱99 → premium row (30 days)       | `PAYMONGO_SECRET_KEY` (`sk_test_…`), `PAYMONGO_WEBHOOK_SECRET`      | —                                                      | upgrade in the UI → QR Ph code, scanned in any wallet/bank app; dev instead: POST `/api/billing/webhook/simulate` (no tunnel, no keys) |
 | Real AI interviewer chat + auto-feedback   | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_PRO_MODEL`, `LLM_API_KEY`         | —                                                      | empty → deterministic STUB (model-free tests/dev)                                                                                      |
 | Observability (logs, metrics, traces)      | `OTEL_EXPORTER_OTLP_ENDPOINT` (empty = logs only, no SDK)           | prod: Loki + Tempo + Prometheus, wired in gitops       | `make logs` in dev; prod is `OBSERVABILITY.md`                                                                                         |
-| Voice: interviewer speaks, answers dictate | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (Workers AI - Read) | —                                                      | `VOICE.md`. Empty → the chat surface disables both controls and says why instead of failing on click                                   |
+| Voice: interviewer speaks, answers dictate | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (Workers AI - Read) | —                                                      | `voice.ts`. Empty → the chat surface disables both controls and says why instead of failing on click                                   |
 | Resume review + LaTeX preview              | _(nothing)_                                                         | —                                                      | pdflatex ships in `backend/Dockerfile`; a `\documentclass` resume renders a live PDF with the audit's weak and strong lines marked, and Open hands it to the browser viewer for zoom and search. Anything else is plain text, one Convert to LaTeX click away. Tunable with `LATEX_*` |
 
 Feature env values come from your Clerk app's **Development instance** (`.clerk.accounts.dev` /
@@ -128,4 +126,4 @@ Operator notes:
 
 ## Status
 
-Open milestones and their current state: **`PLAN.md`**.
+Open milestones and their current state: **`docs/notes.md`**.
