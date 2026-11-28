@@ -3,7 +3,7 @@
 #
 #   --list-payments [--limit=N]                recent payments (id, amount, status, fee)
 #   --create-period [--amount=9900] [--desc=]  create + attach a QR Ph Payment Intent (the sequence
-#                                              `start_period_purchase` runs) and print the code's id,
+#                                              `startPeriodPurchase` runs) and print the code's id,
 #                                              expiry and (test mode) the test_url that pays it
 #   --refund --payment-id=pay_x [--amount=N]   refund a paid payment (needs --admin-destroy).
 #                                              REFUSED for QR Ph: the shipping rail has no API refund

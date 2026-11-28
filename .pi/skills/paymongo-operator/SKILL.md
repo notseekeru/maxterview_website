@@ -124,7 +124,7 @@ To exercise the **real** HMAC path (`Paymongo-Signature`, not the simulate short
    **before** the QR reaches the browser, holding the intent id in `provider_subscription_id` (no
    migration; that is the column the webhook resolves an owner from).
    Pressing Upgrade again **re-serves the same code** while it is still payable (the row holds the one
-   live intent, so `_resume_or_block` asks PayMongo and hands the artifact back): a closed popup or a
+   live intent, so `resumeOrBlock` asks PayMongo and hands the artifact back): a closed popup or a
    reload costs the buyer nothing. A **409** here therefore means a paid period is already live, the
    intent reads `succeeded` (that path credits it instead of selling again), or a payment is being
    processed right now. Do not clear the row to "fix" a 409: a dead code frees it on its own.
