@@ -56,13 +56,13 @@ Infisical's dev env at`/consumers/maxterview`, inside a marked block at the end 
 - **Auth**: JWT verified against Clerk JWKS when `CLERK_ENABLED=true`; `__session` cookie primary,
   `Authorization: Bearer` accepted. When `CLERK_ENABLED=false` (dev/test only) a fixed `DEV_USER`.
 - **Billing model (MONETIZATION.md)**: free/premium tiers from daily GLOBAL per-owner chat-turn caps;
-  real entitlement via PayMongo webhook events → `subscriptions` table → `resolve_tier`. The shipping
+  real entitlement via PayMongo webhook events → `subscriptions` table → `resolveTier`. The shipping
   rail is `BILLING_MODE=period` (one payment buys 30 days; no `PAYMONGO_PLAN_ID` needed). When
   `PAYMONGO_SECRET_KEY` is unset, `/api/billing/checkout` returns 503 (`/api/billing/cancel` still works —
   period mode only flips the row); the dev-only `/api/billing/webhook/simulate` still proves the
   entitlement path. **Prod's `PAYMONGO_SECRET_KEY`/`_WEBHOOK_SECRET` are populated in Infisical**
   (terraform `infra/k3s`; its ADR records prod's pair as live-mode), so the period rail is live there.
-  Remaining proof: one real ₱99 payment (PLAN.md).
+  Proof: one real ₱99 payment (MONETIZATION.md §4).
 
 ## Built-in companion skills (load on demand, don't duplicate)
 

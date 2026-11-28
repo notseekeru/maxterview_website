@@ -30,7 +30,7 @@ real subscription lifecycle end-to-end.
 
 | Keys present | You can do | You cannot do |
 | --- | --- | --- |
-| none (`backend/.env` empty) | Full dev proof: `/api/billing/webhook/simulate` (dev/test only) drives `subscriptions` → `resolve_tier` → `/api/billing/usage`. Works offline, no tunnel, no keys. | Touch PayMongo at all. |
+| none (`backend/.env` empty) | Full dev proof: `/api/billing/webhook/simulate` (dev/test only) drives `subscriptions` → `resolveTier` → `/api/billing/usage`. Works offline, no tunnel, no keys. | Touch PayMongo at all. |
 | `PAYMONGO_SECRET_KEY` (test) | **Everything the launch mode needs**: Customer, one-time Payment Intent, QR Ph code, webhooks — `payments.sh`. | Real money (that is the live key; no KYB needed for QR Ph). **Refunds** — `POST /v1/refunds` answers `parameter_invalid: Refunds are not allowed for payments with source type qrph`, so a refund exists only as a dashboard action. **Subscriptions** — the account-level `Subscriptions` capability is off, so `POST /v1/subscriptions` and even `POST /v1/subscriptions/plans` return **403 `merchant_invalid_state`** ("no subscription payment methods are configured for this organization"). |
 | live keys | Real ₱99 billing over QR Ph. Verified end to end 2026-09-27. | Refunds: dashboard only (these scripts refuse live keys), and only from a funded balance; the app revokes on the refund event that follows (unobserved so far — MONETIZATION §5). |
 
@@ -67,7 +67,7 @@ unavailable.
 - The scripts load it via `scripts/_env.sh`, which exports **names only** — it never prints a value.
   Process env wins over the file, matching compose semantics.
 - Entitlement state is the `subscriptions` row (owner_id → provider ids, `plan`, `status`,
-  `current_period_end`). `billing.resolve_tier` is the only reader; `paymongo.py` is the only writer.
+  `current_period_end`). `billing.resolveTier` is the only reader; `paymongo.ts` is the only writer.
 - `status` is the entitlement lever: `active`/`cancelled` are entitled **only until
   `current_period_end`**; `past_due`/`unpaid` are not entitled at all (MONETIZATION §5: a failed
   renewal revokes immediately, a cancellation keeps the already-paid period).
@@ -129,7 +129,7 @@ To exercise the **real** HMAC path (`Paymongo-Signature`, not the simulate short
    intent reads `succeeded` (that path credits it instead of selling again), or a payment is being
    processed right now. Do not clear the row to "fix" a 409: a dead code frees it on its own.
 2. **Scan the code** in any wallet or bank app; the modal polls `/api/billing/usage` and reloads on `premium`
-   (in no-Clerk dev mode it can never flip because `resolve_tier` short-circuits to `dev` — assert on
+   (in no-Clerk dev mode it can never flip because `resolveTier` short-circuits to `dev` — assert on
    the row instead). In test mode `next_action.code.test_url` completes the payment with no wallet.
 3. **Webhook** — `payment.paid` (the event period mode emits; the API rejects
    `payment_intent.succeeded` as `parameter_invalid` on this account) sets
@@ -138,7 +138,7 @@ To exercise the **real** HMAC path (`Paymongo-Signature`, not the simulate short
    replay, the sibling event type, or a PayMongo retry cannot buy a second period
    (`paymongo.webhook.payment_not_credited` in the logs is this guard firing).
 4. **Assert** — `debug-state.sh`, or check the row: `status=active` plus ~30 days of
-   `current_period_end`. `billing.resolve_tier` then reads `premium` wherever Clerk is on.
+   `current_period_end`. `billing.resolveTier` then reads `premium` wherever Clerk is on.
 5. **No cancel to offer** — nothing is scheduled provider-side, so `/api/billing/cancel` only marks
    the row `cancelled` (the paid time still serves) and the UI shows the expiry instead of a button.
 6. **Revoke** — the dashboard refund's `payment.refunded` flips the row to `free/refunded` at

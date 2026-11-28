@@ -68,7 +68,7 @@ of selling a second one.
 ## Keyless shortcut (no PayMongo account at all)
 
 Skip this reference: seed the row and drive the webhook directly (SKILL.md §4). That proves
-`webhook → subscriptions → resolve_tier → /api/billing/usage` with no keys, and is what CI-shaped checks
+`webhook → subscriptions → resolveTier → /api/billing/usage` with no keys, and is what CI-shaped checks
 should assert on.
 
 ## Guardrails recap
