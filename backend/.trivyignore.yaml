@@ -4,4 +4,13 @@
 # when a real scan surfaces a finding. When `expired_at` passes the gate re-fails until the entry is
 # re-verified.
 
-vulnerabilities: []
+vulnerabilities:
+  - id: CVE-2025-6020
+    statement: pam_namespace is not configured and the runtime starts node directly, so no login, su or PAM call exists in the image.
+    expired_at: 2027-03-31
+  - id: CVE-2026-124851
+    statement: The image never decompresses zstd input; the app reads JSON and PDFs through node, which does not link system libzstd.
+    expired_at: 2027-03-31
+  - id: CVE-2026-85091
+    statement: The app never hands untrusted input to system zlib, and node is not linked against it.
+    expired_at: 2027-03-31
