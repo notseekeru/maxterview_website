@@ -14,3 +14,9 @@ vulnerabilities:
   - id: CVE-2026-85091
     statement: The app never hands untrusted input to system zlib, and node is not linked against it.
     expired_at: 2027-03-31
+  - id: CVE-2026-53613
+    statement: The TOCTOU needs a caller of the util-linux mount binary; the image runs node dist/main.js as the node user and no code path invokes mount.
+    expired_at: 2027-03-31
+  - id: CVE-2026-136270
+    statement: OUTPUT_CHARSET only matters when a setuid program enters AT_SECURE mode; the server never executes a setuid binary and never sets that variable.
+    expired_at: 2027-03-31
