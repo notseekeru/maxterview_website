@@ -32,18 +32,18 @@ export function DashboardStats({ loading, dims, stats, statsError }: Props) {
             {finished && <p className="px-1 text-xs leading-[1.6] text-muted-foreground">{readout(dims)}</p>}
 
             {finished ? (
-                <div className="grid items-start gap-4 xl:grid-cols-12">
+                <div className="grid gap-4 xl:grid-cols-12">
                     {/* Two columns only from xl: at lg the rail is 297px and the vitals and score columns
                         collide. `contents` keeps the mobile order sensible without duplicating a module. */}
                     <div className="contents xl:col-span-7 xl:flex xl:flex-col xl:gap-4">
-                        <Module title="Trend" right={dims.accuracyTrend.length > 0 ? `last ${dims.accuracyTrend.length} rated` : undefined} className="order-1">
-                            <div className="h-[17rem]">{dims.accuracyTrend.length === 0 ? <StateNote>Finish an interview to see the accuracy chart.</StateNote> : <AccuracyTrendChart data={dims.accuracyTrend} />}</div>
+                        <Module title="Trend" right={dims.accuracyTrend.length > 0 ? `last ${dims.accuracyTrend.length} rated` : undefined} className="order-1 flex-1">
+                            <div className="min-h-[17rem] flex-1">{dims.accuracyTrend.length === 0 ? <StateNote>Finish an interview to see the accuracy chart.</StateNote> : <AccuracyTrendChart data={dims.accuracyTrend} />}</div>
                         </Module>
                         <RecentRuns className="order-3" />
                     </div>
                     <div className="contents xl:col-span-5 xl:flex xl:flex-col xl:gap-4">
                         <Next steps={steps.length > 0 ? steps : [ALL_CLEAR]} dims={dims} finished className="order-2" />
-                        <Scores stats={stats} className="order-4" />
+                        <Scores stats={stats} className="order-4 flex-1" />
                     </div>
                 </div>
             ) : (
