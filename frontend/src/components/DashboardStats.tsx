@@ -238,11 +238,14 @@ function StepLink({ to, label }: { to: string; label: string }) {
 
 const monthDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "2-digit", day: "2-digit" });
 
+const SHOWN = 5;
+const PLACEHOLDER = Array.from({ length: SHOWN }, (_, n) => n);
+
 function RecentRuns({ className }: { className?: string }) {
     // AI HERE: useInterviews pages 50 rows to print 5. A page-size argument on the hook is the
     // upgrade path; the slice is the ceiling, not the intent.
     const { interviews, loading, error } = useInterviews(false);
-    const rows = interviews.slice(0, 5);
+    const rows = interviews.slice(0, SHOWN);
 
     return (
         <Module
@@ -256,12 +259,10 @@ function RecentRuns({ className }: { className?: string }) {
         >
             {error ? (
                 <StateNote tone="danger">{error}</StateNote>
-            ) : loading ? (
-                <Skeleton className="h-32" />
-            ) : rows.length === 0 ? (
+            ) : !loading && rows.length === 0 ? (
                 <StateNote>No runs yet.</StateNote>
             ) : (
-                <table className="w-full table-fixed text-[13px]">
+                <table className="w-full table-fixed text-[13px]" aria-busy={loading}>
                     <colgroup>
                         <col className="w-12" />
                         <col />
@@ -289,19 +290,40 @@ function RecentRuns({ className }: { className?: string }) {
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.map((run) => (
-                            <tr key={run.id} className="border-t">
-                                <td className="pr-3 py-1.5 font-mono text-[0.65rem] tabular-nums text-muted-foreground">{monthDay(run.created_at)}</td>
-                                <th scope="row" className="py-1.5 pr-3 text-left font-normal">
-                                    <Link to={`/interviews/${run.id}`} title={run.role} className="block truncate hover:underline">
-                                        {run.role}
-                                    </Link>
-                                </th>
-                                <td className="py-1.5 text-right font-mono tabular-nums">{typeof run.accuracy === "number" ? `${run.accuracy}%` : "n/a"}</td>
-                                <td className="py-1.5 text-right font-mono text-muted-foreground">{run.grade ?? ""}</td>
-                                <td className="py-1.5 text-right">{run.decision ? <DecisionChip decision={run.decision} /> : <span className="text-muted-foreground">-</span>}</td>
-                            </tr>
-                        ))}
+                        {loading &&
+                            PLACEHOLDER.map((n) => (
+                                <tr key={n} className="border-t">
+                                    <td className="py-1.5 pr-3">
+                                        <Skeleton className="h-5 w-8" />
+                                    </td>
+                                    <td className="py-1.5 pr-3">
+                                        <Skeleton className="h-5 w-2/3" />
+                                    </td>
+                                    <td className="py-1.5">
+                                        <Skeleton className="ml-auto h-5 w-8" />
+                                    </td>
+                                    <td className="py-1.5">
+                                        <Skeleton className="ml-auto h-5 w-3" />
+                                    </td>
+                                    <td className="py-1.5">
+                                        <Skeleton className="ml-auto h-[1.4rem] w-16 rounded-md" />
+                                    </td>
+                                </tr>
+                            ))}
+                        {!loading &&
+                            rows.map((run) => (
+                                <tr key={run.id} className="border-t">
+                                    <td className="pr-3 py-1.5 font-mono text-[0.65rem] tabular-nums text-muted-foreground">{monthDay(run.created_at)}</td>
+                                    <th scope="row" className="py-1.5 pr-3 text-left font-normal">
+                                        <Link to={`/interviews/${run.id}`} title={run.role} className="block truncate hover:underline">
+                                            {run.role}
+                                        </Link>
+                                    </th>
+                                    <td className="py-1.5 text-right font-mono tabular-nums">{typeof run.accuracy === "number" ? `${run.accuracy}%` : "n/a"}</td>
+                                    <td className="py-1.5 text-right font-mono text-muted-foreground">{run.grade ?? ""}</td>
+                                    <td className="py-1.5 text-right">{run.decision ? <DecisionChip decision={run.decision} /> : <span className="text-muted-foreground">-</span>}</td>
+                                </tr>
+                            ))}
                     </tbody>
                 </table>
             )}
