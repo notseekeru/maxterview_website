@@ -1,7 +1,7 @@
 import dc from "node:diagnostics_channel";
 import postgres, { type PendingQuery, type PostgresType, type QueryTrace, type Row, type Sql } from "postgres";
 import { config } from "../config/env.ts";
-import { gauge, record } from "../observability.ts";
+import { record } from "../observability.ts";
 
 if (config.databaseUrl === "") throw new Error("DATABASE_URL is required");
 
@@ -85,8 +85,8 @@ dc.tracingChannel<QueryTrace>("postgres:query").subscribe({
     asyncEnd(event) {
         const current = pool;
         if (current !== null) {
-            gauge("db.pool.size", current.stats.connections);
-            gauge("db.pool.idle", current.stats.idle);
+            record("db.pool.size", current.stats.connections);
+            record("db.pool.idle", current.stats.idle);
         }
         if (event.sent === null) return;
         record("db.pool.wait.duration", (event.sent - event.queued) / 1000);
