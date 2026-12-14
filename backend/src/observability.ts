@@ -4,6 +4,7 @@ import { httpInstrumentationMiddleware } from "@hono/otel";
 import { type Attributes, context, type Gauge, type Histogram, metrics, type Span, trace } from "@opentelemetry/api";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
+import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { AggregationType, InstrumentType, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
@@ -157,6 +158,10 @@ export function configure(): boolean {
             }),
         ],
         views: [{ instrumentType: InstrumentType.HISTOGRAM, instrumentUnit: "s", aggregation: { type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM, options: { boundaries: BUCKET_BOUNDARIES_S } } }],
+        instrumentations: [
+            // Without this every vendor call is a span named GET or POST; the host is the only name that tells them apart.
+            new UndiciInstrumentation({ requestHook: (span, request) => span.updateName(new URL(request.path, request.origin).host) }),
+        ],
     });
     sdk.start();
     for (const name of Object.keys(SIGNALS) as Signal[]) instrument(name);
