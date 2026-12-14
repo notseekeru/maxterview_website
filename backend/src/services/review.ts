@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { LEVELS, type Level } from "./levels.ts";
+import { LEVELS, type Level } from "../lib/levels.ts";
 
 // The bars a resume is actually screened against, cheapest first. `any` is a dial, not a bar.
 export const RUNGS = LEVELS.slice(1);

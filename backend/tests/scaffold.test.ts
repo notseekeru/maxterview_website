@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { app } from "../src/app.ts";
-import { config, readConfig, reconfigure } from "../src/env.ts";
-import { validationError } from "../src/errors.ts";
+import { config, readConfig, reconfigure } from "../src/config/env.ts";
+import { validationError } from "../src/lib/errors.ts";
 
 describe("config", () => {
     it("reads the Python defaults from an empty env", () => {

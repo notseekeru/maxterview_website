@@ -2,13 +2,13 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import type { Row } from "postgres";
 import { z } from "zod";
-import { getCurrentUser } from "../auth.ts";
-import { fetch, fetchrow, getPool } from "../db.ts";
-import { DIAL_FIELDS, planPhases } from "../dials.ts";
-import { HttpError, jsonBody as jsonBodyText, validationError } from "../errors.ts";
-import { autoGenerateAndPersistFeedback } from "../feedback.ts";
-import { Interview, InterviewCreate } from "../models.ts";
-import { grade } from "../rating.ts";
+import { fetch, fetchrow, getPool } from "../db/index.ts";
+import { DIAL_FIELDS, planPhases } from "../lib/dials.ts";
+import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
+import { Interview, InterviewCreate } from "../lib/models.ts";
+import { getCurrentUser } from "../services/auth.ts";
+import { autoGenerateAndPersistFeedback } from "../services/feedback.ts";
+import { grade } from "../services/rating.ts";
 
 // Shared: a query that forgets a dial returns the field's default, so the row is silently wrong rather
 // than an error.

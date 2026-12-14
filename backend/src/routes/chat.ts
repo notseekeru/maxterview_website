@@ -1,16 +1,16 @@
 import { Hono } from "hono";
 import { type SSEStreamingApi, streamSSE } from "hono/streaming";
-import { getCurrentUser } from "../auth.ts";
-import { redoLimit, resolveTier } from "../billing.ts";
-import { chatConfig, spendAndStoreTurn, spendChatTurnOrFail } from "../chatconfig.ts";
-import { fetch, fetchrow, sql } from "../db.ts";
-import { HttpError, jsonBody as jsonBodyText, validationError } from "../errors.ts";
-import { feedbackCols, feedbackPayload, feedbackRow, generateAndPersistFeedback, syncOffer, upsertFeedback } from "../feedback.ts";
-import { closingLine, failShout, isClosingTurn, isInterviewFinished, judgeAnswer, type LLMConfig, providerHost, SYSTEM_CONFIG, streamChat, systemPrompt, unreachableDetail } from "../llm.ts";
-import { type ChatMessage, ChatTurn, Dials, FeedbackCreate, totalComp } from "../models.ts";
+import { fetch, fetchrow, sql } from "../db/index.ts";
+import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
+import { type ChatMessage, ChatTurn, Dials, FeedbackCreate, totalComp } from "../lib/models.ts";
 import { log } from "../observability.ts";
-import { bandRange, tier as offerTier, startDate } from "../offer.ts";
-import { FAIL_CLASSES, grade } from "../rating.ts";
+import { getCurrentUser } from "../services/auth.ts";
+import { redoLimit, resolveTier } from "../services/billing.ts";
+import { chatConfig, spendAndStoreTurn, spendChatTurnOrFail } from "../services/chatconfig.ts";
+import { feedbackCols, feedbackPayload, feedbackRow, generateAndPersistFeedback, syncOffer, upsertFeedback } from "../services/feedback.ts";
+import { closingLine, failShout, isClosingTurn, isInterviewFinished, judgeAnswer, type LLMConfig, providerHost, SYSTEM_CONFIG, streamChat, systemPrompt, unreachableDetail } from "../services/llm.ts";
+import { bandRange, tier as offerTier, startDate } from "../services/offer.ts";
+import { FAIL_CLASSES, grade } from "../services/rating.ts";
 
 export const chat = new Hono();
 

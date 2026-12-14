@@ -1,9 +1,9 @@
-import { type Cynicism, GRADED_PHASES, PLAN_COUNTS } from "./dials.ts";
-import { DIMENSION_AXES, FEEDBACK_DIMS } from "./dimensions.ts";
-import { config as env } from "./env.ts";
-import { type Level, label } from "./levels.ts";
-import { type ChatMessage, DECISIONS, type Decision, Dials, type FeedbackSummary, type Move, type ResumeReview } from "./models.ts";
-import { log, record, startSpan } from "./observability.ts";
+import { config as env } from "../config/env.ts";
+import { type Cynicism, GRADED_PHASES, PLAN_COUNTS } from "../lib/dials.ts";
+import { DIMENSION_AXES, FEEDBACK_DIMS } from "../lib/dimensions.ts";
+import { type Level, label } from "../lib/levels.ts";
+import { type ChatMessage, DECISIONS, type Decision, Dials, type FeedbackSummary, type Move, type ResumeReview } from "../lib/models.ts";
+import { log, record, startSpan } from "../observability.ts";
 import { roundHalfEven } from "./offer.ts";
 import { FAIL_CLASSES, MOVE_CLASSES, type MoveClass, STUB_MOVE_CYCLE, STUB_MOVE_NOTES } from "./rating.ts";
 import { CALLS, type Call, claim, LINE_CALLS, LINE_MAX, type LineCall, MAX_LINES, MAX_REWRITES, MAX_SECTIONS, NAME_MAX, RUNGS, rung, SECTION_CALLS, type SectionCall, slug, staircase, VERDICT_MAX } from "./review.ts";

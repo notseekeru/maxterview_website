@@ -2,10 +2,10 @@ import { generateKeyPairSync } from "node:crypto";
 import { Hono } from "hono";
 import { SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
-import { getCurrentUser, userEmail, verifyJwt } from "../src/auth.ts";
-import { config } from "../src/env.ts";
-import { HttpError } from "../src/errors.ts";
-import { ClerkUser } from "../src/models.ts";
+import { config } from "../src/config/env.ts";
+import { HttpError } from "../src/lib/errors.ts";
+import { ClerkUser } from "../src/lib/models.ts";
+import { getCurrentUser, userEmail, verifyJwt } from "../src/services/auth.ts";
 import { withConfig } from "./helpers/config.ts";
 import { json, stubHttp } from "./helpers/http.ts";
 

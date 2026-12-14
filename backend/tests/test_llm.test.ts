@@ -1,11 +1,11 @@
 import { strict as assert } from "node:assert";
 import { describe, expect, it } from "vitest";
-import { type Depth, planPhases as dialsPlanPhases } from "../src/dials.ts";
-import { config } from "../src/env.ts";
-import * as llm from "../src/llm.ts";
-import { type ChatMessage, Dials, type FeedbackSummary } from "../src/models.ts";
-import { STUB_MOVE_CYCLE } from "../src/rating.ts";
-import { RUNGS, readsAt } from "../src/review.ts";
+import { config } from "../src/config/env.ts";
+import { type Depth, planPhases as dialsPlanPhases } from "../src/lib/dials.ts";
+import { type ChatMessage, Dials, type FeedbackSummary } from "../src/lib/models.ts";
+import * as llm from "../src/services/llm.ts";
+import { STUB_MOVE_CYCLE } from "../src/services/rating.ts";
+import { RUNGS, readsAt } from "../src/services/review.ts";
 import { json, stubHttp } from "./helpers/http.ts";
 
 const REAL = llm.llmConfig({ base_url: "http://llm.test", model: "qwen" });

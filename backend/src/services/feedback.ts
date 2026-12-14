@@ -1,7 +1,7 @@
-import { fetch, fetchrow, sql } from "./db.ts";
+import { fetch, fetchrow, sql } from "../db/index.ts";
+import { type ChatMessage, Dials, HIRING_DECISIONS, type Move } from "../lib/models.ts";
+import { withSpan } from "../observability.ts";
 import { generateFeedback, judgeAnswer, type LLMConfig, SYSTEM_CONFIG } from "./llm.ts";
-import { type ChatMessage, Dials, HIRING_DECISIONS, type Move } from "./models.ts";
-import { withSpan } from "./observability.ts";
 import { terms } from "./offer.ts";
 import { accuracy, FAIL_CLASSES, grade } from "./rating.ts";
 

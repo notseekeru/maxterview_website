@@ -1,8 +1,8 @@
+import { fetchrow, getPool } from "../db/index.ts";
+import { HttpError } from "../lib/errors.ts";
+import type { ClerkUser } from "../lib/models.ts";
 import { chatTurnLimit, SPEND_TURN_SQL, spendChatTurn, utcDay } from "./billing.ts";
-import { fetchrow, getPool } from "./db.ts";
-import { HttpError } from "./errors.ts";
 import { type LLMConfig, PRO_CONFIG, SYSTEM_CONFIG } from "./llm.ts";
-import type { ClerkUser } from "./models.ts";
 
 export function chatConfig(tier: string): LLMConfig {
     return tier === "premium" && PRO_CONFIG !== null ? PRO_CONFIG : SYSTEM_CONFIG;

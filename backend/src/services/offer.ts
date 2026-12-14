@@ -1,6 +1,6 @@
-import { DIMENSION_AXES } from "./dimensions.ts";
-import { LEVELS } from "./levels.ts";
-import type { OfferBenefit, Rung, Terms } from "./models.ts";
+import { DIMENSION_AXES } from "../lib/dimensions.ts";
+import { LEVELS } from "../lib/levels.ts";
+import type { OfferBenefit, Rung, Terms } from "../lib/models.ts";
 
 // (floor, ceiling, title prefix) per level. `any` prices as mid: guessing seniority off a role string is
 // how a junior gets a principal's band.

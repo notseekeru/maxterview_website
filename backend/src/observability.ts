@@ -10,7 +10,7 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 import type { MiddlewareHandler } from "hono";
 import { routePath } from "hono/route";
 import pino from "pino";
-import { config } from "./env.ts";
+import { config } from "./config/env.ts";
 
 // The timeout only bounds shutdown: the batch processor exports off the request path and drops on a full queue.
 const EXPORT_TIMEOUT_MS = 5_000;

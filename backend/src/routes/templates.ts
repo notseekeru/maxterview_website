@@ -1,8 +1,8 @@
 import { type Context, Hono } from "hono";
-import { getCurrentUser } from "../auth.ts";
-import { fetch, fetchrow, sql } from "../db.ts";
-import { HttpError, jsonBody as jsonBodyText, validationError } from "../errors.ts";
-import { TemplateCreate } from "../models.ts";
+import { fetch, fetchrow, sql } from "../db/index.ts";
+import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
+import { TemplateCreate } from "../lib/models.ts";
+import { getCurrentUser } from "../services/auth.ts";
 
 export const templates = new Hono();
 

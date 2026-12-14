@@ -1,9 +1,9 @@
 import { z } from "zod";
+import { config } from "../config/env.ts";
+import { GRADES, MOVE_CLASSES } from "../services/rating.ts";
+import { CALLS, LINE_CALLS, LINE_MAX, NAME_MAX, SECTION_CALLS } from "../services/review.ts";
 import { COMPANY_SIZES, CYNICISM, DEPTHS } from "./dials.ts";
-import { config } from "./env.ts";
 import { LEVELS } from "./levels.ts";
-import { GRADES, MOVE_CLASSES } from "./rating.ts";
-import { CALLS, LINE_CALLS, LINE_MAX, NAME_MAX, SECTION_CALLS } from "./review.ts";
 
 // Unpacked from the canonical vocabularies, so route, DB CHECK, prompt and frontend cannot drift.
 export const Level = z.enum(LEVELS);

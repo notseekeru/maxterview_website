@@ -1,15 +1,15 @@
 import { strict as assert } from "node:assert";
 import { type Context, Hono } from "hono";
-import { getCurrentUser } from "../auth.ts";
-import { resolveTier, resumeLimit, type Tier } from "../billing.ts";
-import { chatConfig, spendChatTurnOrFail } from "../chatconfig.ts";
-import { fetch, fetchrow, sql } from "../db.ts";
-import { config } from "../env.ts";
-import { HttpError, jsonBody as jsonBodyText, validationError } from "../errors.ts";
-import { isStub, type ReviewDraft, reviewResume, rewriteLine } from "../llm.ts";
-import { Resume, ResumeCreate, ResumeExtract, ResumeReview, ResumeSummary, ReviewRewriteRequest } from "../models.ts";
-import { ExtractError, extractPdf, sanitize } from "../resumes.ts";
-import { claim, LINE_MAX, MAX_REWRITES, readsAt, sourceHash } from "../review.ts";
+import { config } from "../config/env.ts";
+import { fetch, fetchrow, sql } from "../db/index.ts";
+import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
+import { Resume, ResumeCreate, ResumeExtract, ResumeReview, ResumeSummary, ReviewRewriteRequest } from "../lib/models.ts";
+import { getCurrentUser } from "../services/auth.ts";
+import { resolveTier, resumeLimit, type Tier } from "../services/billing.ts";
+import { chatConfig, spendChatTurnOrFail } from "../services/chatconfig.ts";
+import { isStub, type ReviewDraft, reviewResume, rewriteLine } from "../services/llm.ts";
+import { ExtractError, extractPdf, sanitize } from "../services/resumes.ts";
+import { claim, LINE_MAX, MAX_REWRITES, readsAt, sourceHash } from "../services/review.ts";
 
 export const resumes = new Hono();
 

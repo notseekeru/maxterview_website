@@ -67,7 +67,7 @@ Decisions: owner-scoping is a hard rule.
 
 ## 3. Provider — PayMongo (period top-up shipped; subscriptions dormant)
 
-Implementation is **raw fetch against PayMongo** (`backend/src/paymongo.ts`, chosen over Xendit — see §4).
+Implementation is **raw fetch against PayMongo** (`backend/src/services/paymongo.ts`, chosen over Xendit — see §4).
 Both modes write the **same** `subscriptions` row and are read by the same `billing.resolveTier`, so
 the mode is a payment rail, not an entitlement model. Paths below are relative to the app's `/api`
 prefix (`curl localhost:8000/api/billing/checkout`).

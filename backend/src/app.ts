@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
-import { config } from "./env.ts";
-import { HttpError } from "./errors.ts";
+import { config } from "./config/env.ts";
+import { HttpError } from "./lib/errors.ts";
+import { rateLimit } from "./middleware/ratelimit.ts";
 import { httpSpan, log, requestContext } from "./observability.ts";
-import { rateLimit } from "./ratelimit.ts";
 import { chat } from "./routes/chat.ts";
 import { interviews } from "./routes/interviews.ts";
 import { resumes } from "./routes/resumes.ts";

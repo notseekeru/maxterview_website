@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { app } from "../src/app.ts";
-import { config } from "../src/env.ts";
+import { config } from "../src/config/env.ts";
 
 const RAW = '{"data": {"attributes": {}},  "extra": 1}';
 const SECRET = "whsec_unit";

@@ -203,7 +203,7 @@ function printTable(): void {
 
 async function runLegs(): Promise<void> {
     let interviewId = "";
-    const sql = (await import("../src/db.ts")).sql;
+    const sql = (await import("../src/db/index.ts")).sql;
 
     await runLeg("a health", async () => {
         const before = queries;
@@ -324,7 +324,7 @@ async function main(): Promise<void> {
     try {
         migrate();
         const { app } = await import("../src/app.ts");
-        const db = await import("../src/db.ts");
+        const db = await import("../src/db/index.ts");
         closePool = db.closePool;
         dc.tracingChannel("postgres:query").start.subscribe(() => {
             queries += 1;

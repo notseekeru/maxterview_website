@@ -1,7 +1,7 @@
 import { serve } from "@hono/node-server";
 import { app } from "./app.ts";
-import { closePool, initPool } from "./db.ts";
-import { config } from "./env.ts";
+import { config } from "./config/env.ts";
+import { closePool, initPool } from "./db/index.ts";
 import * as telemetry from "./observability.ts";
 
 if (!config.clerkEnabled && config.appEnv !== "development" && config.appEnv !== "test") {

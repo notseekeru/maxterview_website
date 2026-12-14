@@ -1,15 +1,15 @@
 import { strict as assert } from "node:assert";
 import { Hono } from "hono";
-import { getCurrentUser } from "../auth.ts";
-import { fetchrow, sql } from "../db.ts";
-import { COMPANY_SIZES, CYNICISM, DIAL_FIELDS } from "../dials.ts";
-import { config } from "../env.ts";
-import { HttpError, jsonBody as jsonBodyText, validationError } from "../errors.ts";
-import { LEVELS, label as levelLabel } from "../levels.ts";
-import { type Analytics, type AnalyticsDial, type DashboardDims, type Dials, HIRING_DECISIONS, type Offer, type OfferBenefit, type OfferBenefitStat, type OfferGroup, type OfferMonth, type OfferSummary, type OffersAnalytics, totalComp, VoiceText } from "../models.ts";
-import { bandRange, ladder, startDate, TIERS, tier } from "../offer.ts";
-import { grade, MOVE_CLASSES } from "../rating.ts";
-import { capability, speak, transcribe, VoiceError } from "../voice.ts";
+import { config } from "../config/env.ts";
+import { fetchrow, sql } from "../db/index.ts";
+import { COMPANY_SIZES, CYNICISM, DIAL_FIELDS } from "../lib/dials.ts";
+import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
+import { LEVELS, label as levelLabel } from "../lib/levels.ts";
+import { type Analytics, type AnalyticsDial, type DashboardDims, type Dials, HIRING_DECISIONS, type Offer, type OfferBenefit, type OfferBenefitStat, type OfferGroup, type OfferMonth, type OfferSummary, type OffersAnalytics, totalComp, VoiceText } from "../lib/models.ts";
+import { getCurrentUser } from "../services/auth.ts";
+import { bandRange, ladder, startDate, TIERS, tier } from "../services/offer.ts";
+import { grade, MOVE_CLASSES } from "../services/rating.ts";
+import { capability, speak, transcribe, VoiceError } from "../services/voice.ts";
 
 export const voice = new Hono();
 

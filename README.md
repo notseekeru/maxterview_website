@@ -29,8 +29,8 @@ Browser (React SPA) ── /api ──► nginx/Vite proxy ──► Hono ──
 ```
 
 - **Backend** (`backend/`): Hono on Node 24 in `src/app.ts`, raw SQL via postgres.js
-  (`src/db.ts`), manual Clerk JWT/JWKS verification (`src/auth.ts`), OpenAI-compatible LLM client
-  (`src/llm.ts`). Migrations via `npm run migrate` (`src/migrate.ts`, yoyo-compatible bookkeeping).
+  (`src/db/index.ts`), manual Clerk JWT/JWKS verification (`src/services/auth.ts`), OpenAI-compatible LLM client
+  (`src/services/llm.ts`). Migrations via `npm run migrate` (`src/migrate.ts`, yoyo-compatible bookkeeping).
 - **Frontend** (`frontend/`): React 19 + Vite 8 + TypeScript 7. Consumes the SSE `chat/send`
   endpoint with native fetch streaming.
 
@@ -116,7 +116,7 @@ Operator notes:
   answers `200 ok`, an unsigned one `400`. First real ₱99 QR Ph payment: 2026-09-27 (MONETIZATION §4).
 - **Database:** Neon, **direct host** (not `-pooler`) with `?sslmode=require`. The direct host needs
   no code change — the backend is one long-running pod holding ~10 pooled connections; Neon's pooler
-  only matters when many short-lived instances share a DB, and `backend/src/db.ts` auto-detects a
+  only matters when many short-lived instances share a DB, and `backend/src/db/index.ts` auto-detects a
   `-pooler` DSN (prepared statements off) anyway.
   **snapshot before each prod migration**.
 - **Migrations on deployed envs** run from the in-cluster Job, not a laptop; `make migrate` is the dev

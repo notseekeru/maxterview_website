@@ -1,8 +1,8 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import { config, readConfig } from "../src/env.ts";
-import { ChatTurn } from "../src/models.ts";
-import { rateLimit } from "../src/ratelimit.ts";
+import { config, readConfig } from "../src/config/env.ts";
+import { ChatTurn } from "../src/lib/models.ts";
+import { rateLimit } from "../src/middleware/ratelimit.ts";
 import { client } from "./helpers/client.ts";
 import { withConfig } from "./helpers/config.ts";
 
@@ -74,7 +74,7 @@ describe("security", () => {
         process.env.CORS_ALLOW_ORIGINS = "https://app.example,https://other.example";
         vi.resetModules();
         try {
-            const [{ app: reloaded }, { config: reloadedConfig }] = await Promise.all([import("../src/app.ts"), import("../src/env.ts")]);
+            const [{ app: reloaded }, { config: reloadedConfig }] = await Promise.all([import("../src/app.ts"), import("../src/config/env.ts")]);
             expect(reloadedConfig.corsAllowOrigins).toEqual(["https://app.example", "https://other.example"]);
 
             const preflight = (origin: string) => reloaded.request("/api/billing/usage", { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "GET" } });

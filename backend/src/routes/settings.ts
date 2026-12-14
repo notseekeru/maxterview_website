@@ -1,9 +1,9 @@
 import { type Context, Hono } from "hono";
-import { getCurrentUser } from "../auth.ts";
-import * as billing from "../billing.ts";
-import { config } from "../env.ts";
-import { HttpError, jsonBody as jsonBodyText } from "../errors.ts";
-import * as paymongo from "../paymongo.ts";
+import { config } from "../config/env.ts";
+import { HttpError, jsonBody as jsonBodyText } from "../lib/errors.ts";
+import { getCurrentUser } from "../services/auth.ts";
+import * as billing from "../services/billing.ts";
+import * as paymongo from "../services/paymongo.ts";
 
 export const settings = new Hono();
 

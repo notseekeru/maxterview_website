@@ -1,13 +1,13 @@
 import { generateKeyPairSync } from "node:crypto";
 import { SignJWT } from "jose";
 import { describe, expect, it, vi } from "vitest";
-import { utcDay } from "../src/billing.ts";
-import { fetchrow, getPool, sql } from "../src/db.ts";
-import { config } from "../src/env.ts";
-import * as llm from "../src/llm.ts";
-import { Dials } from "../src/models.ts";
+import { config } from "../src/config/env.ts";
+import { fetchrow, getPool, sql } from "../src/db/index.ts";
+import { Dials } from "../src/lib/models.ts";
 import * as telemetry from "../src/observability.ts";
-import { FAIL_CLASSES } from "../src/rating.ts";
+import { utcDay } from "../src/services/billing.ts";
+import * as llm from "../src/services/llm.ts";
+import { FAIL_CLASSES } from "../src/services/rating.ts";
 import { client } from "./helpers/client.ts";
 import { withConfig } from "./helpers/config.ts";
 import { type HttpStub, json, sse, stubHttp } from "./helpers/http.ts";
@@ -16,7 +16,7 @@ import { type HttpStub, json, sse, stubHttp } from "./helpers/http.ts";
 // LLM_PRO_MODEL empty. Configuring one is the deployment the up-tier exists for, and the only seam:
 // chatconfig reads the constant, never the mutable config.
 const PRO = await vi.hoisted(async () => {
-    const { config: env } = await import("../src/env.ts");
+    const { config: env } = await import("../src/config/env.ts");
     env.llmProModel = "pro-unit-test";
     env.llmProBaseUrl = "https://pro.test/v1";
     return { baseUrl: "https://pro.test/v1", model: "pro-unit-test" };

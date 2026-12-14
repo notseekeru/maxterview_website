@@ -36,7 +36,7 @@ const created = await admin(true);
 // Registered before the migrate call: a hook registered after a throwing setup file never runs.
 afterAll(async () => {
     if (!created) return;
-    const { closePool } = await import("../../src/db.ts");
+    const { closePool } = await import("../../src/db/index.ts");
     await closePool();
     await admin(false);
 });

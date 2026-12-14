@@ -2,10 +2,10 @@ import { strict as assert } from "node:assert";
 import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
 import { decodeProtectedHeader, importJWK, type JWK, type JWTPayload, jwtVerify, type ProtectedHeaderParameters } from "jose";
-import { config } from "./env.ts";
-import { HttpError } from "./errors.ts";
-import { ClerkUser } from "./models.ts";
-import { log } from "./observability.ts";
+import { config } from "../config/env.ts";
+import { HttpError } from "../lib/errors.ts";
+import { ClerkUser } from "../lib/models.ts";
+import { log } from "../observability.ts";
 
 declare module "hono" {
     interface ContextVariableMap {
