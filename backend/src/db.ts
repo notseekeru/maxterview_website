@@ -1,7 +1,8 @@
 import dc from "node:diagnostics_channel";
+import type { Span } from "@opentelemetry/api";
 import postgres, { type PendingQuery, type PostgresType, type QueryTrace, type Row, type Sql } from "postgres";
 import { config } from "./config/env.ts";
-import { record } from "./observability.ts";
+import { record, startSpan } from "./observability.ts";
 
 if (config.databaseUrl === "") throw new Error("DATABASE_URL is required");
 
@@ -81,8 +82,16 @@ function operation(query: string): string {
 
 if (operation("\n  SELECT 1") !== "SELECT" || operation("EXPLAIN 1") !== "other") throw new Error("db operation classifier is broken");
 
+const dbHost = new URL(config.databaseUrl).hostname;
+const querySpans = new WeakMap<QueryTrace, Span>();
+
 dc.tracingChannel<QueryTrace>("postgres:query").subscribe({
+    start(event) {
+        const attributes = { "db.system": "postgresql", "db.operation": operation(event.query ?? ""), "server.address": dbHost, "peer.service": dbHost };
+        querySpans.set(event, startSpan(`postgresql ${attributes["db.operation"]}`, attributes));
+    },
     asyncEnd(event) {
+        querySpans.get(event)?.end();
         if (event.sent === null) return;
         record("db.pool.wait.duration", (event.sent - event.queued) / 1000);
         // A failed query is in the wait but not in the duration: asyncpg's call never returned either.
