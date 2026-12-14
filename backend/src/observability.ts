@@ -160,7 +160,13 @@ export function configure(): boolean {
         views: [{ instrumentType: InstrumentType.HISTOGRAM, instrumentUnit: "s", aggregation: { type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM, options: { boundaries: BUCKET_BOUNDARIES_S } } }],
         instrumentations: [
             // Without this every vendor call is a span named GET or POST; the host is the only name that tells them apart.
-            new UndiciInstrumentation({ requestHook: (span, request) => span.updateName(new URL(request.path, request.origin).host) }),
+            new UndiciInstrumentation({
+                requestHook: (span, request) => {
+                    const host = new URL(request.path, request.origin).host;
+                    span.updateName(host);
+                    span.setAttribute("peer.service", host);
+                },
+            }),
         ],
     });
     sdk.start();
