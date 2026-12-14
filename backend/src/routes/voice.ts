@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { Hono } from "hono";
 import { config } from "../config/env.ts";
-import { fetchrow, sql } from "../db/index.ts";
+import { fetchrow, sql } from "../db.ts";
 import { COMPANY_SIZES, CYNICISM, DIAL_FIELDS } from "../lib/dials.ts";
 import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
 import { LEVELS, label as levelLabel } from "../lib/levels.ts";

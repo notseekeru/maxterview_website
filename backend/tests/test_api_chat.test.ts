@@ -2,7 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { SignJWT } from "jose";
 import { describe, expect, it, vi } from "vitest";
 import { config } from "../src/config/env.ts";
-import { fetchrow, getPool, sql } from "../src/db/index.ts";
+import { fetchrow, getPool, sql } from "../src/db.ts";
 import { Dials } from "../src/lib/models.ts";
 import * as telemetry from "../src/observability.ts";
 import { utcDay } from "../src/services/billing.ts";

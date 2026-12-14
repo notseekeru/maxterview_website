@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import type { Row } from "postgres";
 import { z } from "zod";
-import { fetch, fetchrow, getPool } from "../db/index.ts";
+import { fetch, fetchrow, getPool } from "../db.ts";
 import { DIAL_FIELDS, planPhases } from "../lib/dials.ts";
 import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
 import { Interview, InterviewCreate } from "../lib/models.ts";

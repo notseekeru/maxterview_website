@@ -1,7 +1,7 @@
 import dc from "node:diagnostics_channel";
 import postgres, { type PendingQuery, type PostgresType, type QueryTrace, type Row, type Sql } from "postgres";
-import { config } from "../config/env.ts";
-import { record } from "../observability.ts";
+import { config } from "./config/env.ts";
+import { record } from "./observability.ts";
 
 if (config.databaseUrl === "") throw new Error("DATABASE_URL is required");
 

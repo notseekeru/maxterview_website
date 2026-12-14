@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { config } from "../config/env.ts";
-import { fetchrow, sql } from "../db/index.ts";
+import { fetchrow, sql } from "../db.ts";
 import type { ClerkUser } from "../lib/models.ts";
 
 export type Tier = "free" | "premium" | "dev";

@@ -29,7 +29,7 @@ if (config.appEnv !== TEST_ENV.APP_ENV || config.rateLimit !== TEST_ENV.RATE_LIM
 
 // initPool() is otherwise only reachable from main.ts, which the tests never load; FastAPI's TestClient
 // ran the lifespan that did the same job.
-const { closePool, initPool } = await import("../../src/db/index.ts");
+const { closePool, initPool } = await import("../../src/db.ts");
 initPool();
 afterAll(async () => {
     await closePool();

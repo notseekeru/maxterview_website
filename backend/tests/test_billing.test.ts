@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import postgres from "postgres";
 import { beforeEach, describe, expect, it } from "vitest";
 import { config } from "../src/config/env.ts";
-import { fetchrow, sql } from "../src/db/index.ts";
+import { fetchrow, sql } from "../src/db.ts";
 import { HttpError } from "../src/lib/errors.ts";
 import { ClerkUser } from "../src/lib/models.ts";
 import { chatTurnLimit, resolveTier, utcDay } from "../src/services/billing.ts";

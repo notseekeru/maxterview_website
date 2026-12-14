@@ -1,4 +1,4 @@
-import { fetchrow, getPool } from "../db/index.ts";
+import { fetchrow, getPool } from "../db.ts";
 import { HttpError } from "../lib/errors.ts";
 import type { ClerkUser } from "../lib/models.ts";
 import { chatTurnLimit, SPEND_TURN_SQL, spendChatTurn, utcDay } from "./billing.ts";

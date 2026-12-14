@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { type SSEStreamingApi, streamSSE } from "hono/streaming";
-import { fetch, fetchrow, sql } from "../db/index.ts";
+import { fetch, fetchrow, sql } from "../db.ts";
 import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
 import { type ChatMessage, ChatTurn, Dials, FeedbackCreate, totalComp } from "../lib/models.ts";
 import { log } from "../observability.ts";

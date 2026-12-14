@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { config } from "../config/env.ts";
-import { fetchrow, sql } from "../db/index.ts";
+import { fetchrow, sql } from "../db.ts";
 import { HttpError } from "../lib/errors.ts";
 import type { ClerkUser } from "../lib/models.ts";
 import { log } from "../observability.ts";

@@ -1,5 +1,5 @@
 import { type Context, Hono } from "hono";
-import { fetch, fetchrow, sql } from "../db/index.ts";
+import { fetch, fetchrow, sql } from "../db.ts";
 import { HttpError, jsonBody as jsonBodyText, validationError } from "../lib/errors.ts";
 import { TemplateCreate } from "../lib/models.ts";
 import { getCurrentUser } from "../services/auth.ts";

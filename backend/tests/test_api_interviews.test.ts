@@ -3,7 +3,7 @@ import dc from "node:diagnostics_channel";
 import { SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
 import { config } from "../src/config/env.ts";
-import { fetch as dbFetch, getPool, sql } from "../src/db/index.ts";
+import { fetch as dbFetch, getPool, sql } from "../src/db.ts";
 import { planPhases } from "../src/lib/dials.ts";
 import { GRADER_PROMPT_V1, type LLMConfig, REVIEW_EXAMPLE, REWRITE_LINE_PROMPT, SYSTEM_CONFIG, SYSTEM_PROMPT_V1, UNTRUSTED_INPUT } from "../src/services/llm.ts";
 import { RUNGS } from "../src/services/review.ts";

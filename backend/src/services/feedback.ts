@@ -1,4 +1,4 @@
-import { fetch, fetchrow, sql } from "../db/index.ts";
+import { fetch, fetchrow, sql } from "../db.ts";
 import { type ChatMessage, Dials, HIRING_DECISIONS, type Move } from "../lib/models.ts";
 import { withSpan } from "../observability.ts";
 import { generateFeedback, judgeAnswer, type LLMConfig, SYSTEM_CONFIG } from "./llm.ts";
