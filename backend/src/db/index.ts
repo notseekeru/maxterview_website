@@ -83,11 +83,6 @@ if (operation("\n  SELECT 1") !== "SELECT" || operation("EXPLAIN 1") !== "other"
 
 dc.tracingChannel<QueryTrace>("postgres:query").subscribe({
     asyncEnd(event) {
-        const current = pool;
-        if (current !== null) {
-            record("db.pool.size", current.stats.connections);
-            record("db.pool.idle", current.stats.idle);
-        }
         if (event.sent === null) return;
         record("db.pool.wait.duration", (event.sent - event.queued) / 1000);
         // A failed query is in the wait but not in the duration: asyncpg's call never returned either.

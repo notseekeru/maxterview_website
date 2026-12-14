@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
-import { heartbeat } from "../src/observability.ts";
+import { describe, expect, it } from "vitest";
 import { client } from "./helpers/client.ts";
 import { withConfig } from "./helpers/config.ts";
 import type { LogRecord } from "./helpers/observability.ts";
@@ -96,21 +95,5 @@ describe("observability", () => {
         // AI HERE: "/api/*" where the Python recorded "unmatched", for the reason given above.
         expect(durations.map((sample) => [sample.attributes["http.route"], sample.attributes["http.response.status_code"]])).toEqual([["/api/*", 404]]);
         expect(String(durations[0].attributes["http.route"])).not.toContain(id);
-    });
-
-    it("the heartbeat records a sample with no request", async () => {
-        const metrics = captureMetrics();
-        metrics.reset();
-        vi.useFakeTimers();
-        try {
-            const timer = heartbeat();
-            vi.advanceTimersByTime(60_000);
-            clearInterval(timer);
-            const gauges = metrics.samples.filter((sample) => sample.kind === "gauge");
-            expect(gauges.length).toBeGreaterThan(1);
-            expect(new Set(gauges.map((sample) => sample.name))).toEqual(new Set(["app.uptime"]));
-        } finally {
-            vi.useRealTimers();
-        }
     });
 });

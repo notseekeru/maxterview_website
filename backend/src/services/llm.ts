@@ -3,7 +3,7 @@ import { type Cynicism, GRADED_PHASES, PLAN_COUNTS } from "../lib/dials.ts";
 import { DIMENSION_AXES, FEEDBACK_DIMS } from "../lib/dimensions.ts";
 import { type Level, label } from "../lib/levels.ts";
 import { type ChatMessage, DECISIONS, type Decision, Dials, type FeedbackSummary, type Move, type ResumeReview } from "../lib/models.ts";
-import { log, record, startSpan } from "../observability.ts";
+import { log, startSpan } from "../observability.ts";
 import { roundHalfEven } from "./offer.ts";
 import { FAIL_CLASSES, MOVE_CLASSES, type MoveClass, STUB_MOVE_CYCLE, STUB_MOVE_NOTES } from "./rating.ts";
 import { CALLS, type Call, claim, LINE_CALLS, LINE_MAX, type LineCall, MAX_LINES, MAX_REWRITES, MAX_SECTIONS, NAME_MAX, RUNGS, rung, SECTION_CALLS, type SectionCall, slug, staircase, VERDICT_MAX } from "./review.ts";
@@ -813,7 +813,6 @@ Return ONLY the JSON object, no prose, no markdown.`;
 
 // `llm.stream` yields text deltas, not whole messages: main.ts maps the same generator onto streamSSE.
 export async function* streamChat(messages: ChatMessage[], config: LLMConfig): AsyncGenerator<string> {
-    const started = performance.now();
     const span = startSpan("llm.stream", { "llm.stage": "chat", "llm.model": config.model });
     let outcome = "ok";
     let finished = false;
@@ -829,7 +828,6 @@ export async function* streamChat(messages: ChatMessage[], config: LLMConfig): A
         if (!finished && outcome === "ok") outcome = "cancelled";
         span.setAttribute("llm.outcome", outcome);
         span.end();
-        record("llm.client.call.duration", (performance.now() - started) / 1000, { "llm.stage": "chat", "llm.model": config.model, "llm.outcome": outcome });
     }
 }
 
@@ -1075,7 +1073,6 @@ type CompletionOptions = {
 };
 
 export async function completion(system: string, userText: string, options: CompletionOptions): Promise<string | null> {
-    const started = performance.now();
     const span = startSpan("llm.completion", { "llm.stage": options.stage, "llm.model": options.config.model });
     let text: string | null = null;
     try {
@@ -1084,7 +1081,6 @@ export async function completion(system: string, userText: string, options: Comp
     } finally {
         span.end();
     }
-    record("llm.client.call.duration", (performance.now() - started) / 1000, { "llm.stage": options.stage, "llm.model": options.config.model, "llm.outcome": text === null ? "error" : "ok" });
     return text;
 }
 

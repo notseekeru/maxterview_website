@@ -15,21 +15,15 @@ import { config } from "./config/env.ts";
 const HEALTH_PATH = "/api/health";
 const EXPORT_TIMEOUT_MS = 5_000;
 const METRIC_EXPORT_INTERVAL_MS = 60_000;
-const HEARTBEAT_INTERVAL_MS = 30_000;
-const STARTED = performance.now();
 
 // The SDK's default boundaries are written for milliseconds but applied whatever the unit, so with unit "s" every request lands in one bucket.
 const BUCKET_BOUNDARIES_S = [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 40, 60, 120];
 
-// Every number this service exports, and what each one is. A name outside this map does not compile.
+// The complete set. A name outside this map does not compile.
 const SIGNALS = {
     "http.server.request.duration": { kind: "histogram", unit: "s" },
-    "llm.client.call.duration": { kind: "histogram", unit: "s" },
     "db.pool.wait.duration": { kind: "histogram", unit: "s" },
     "db.query.duration": { kind: "histogram", unit: "s" },
-    "db.pool.size": { kind: "gauge", unit: "1" },
-    "db.pool.idle": { kind: "gauge", unit: "1" },
-    "app.uptime": { kind: "gauge", unit: "1" },
 } as const;
 
 type Signal = keyof typeof SIGNALS;
@@ -37,10 +31,6 @@ type Instrument = Histogram | Gauge;
 
 let sdk: NodeSDK | null = null;
 const instruments = new Map<Signal, Instrument>();
-
-export function enabled(): boolean {
-    return config.otelExporterOtlpEndpoint !== "";
-}
 
 // A meter created before the SDK starts is a no-op for the life of the process, so an instrument is only worth keeping once `sdk` exists.
 function instrument(name: Signal): Instrument {
@@ -155,7 +145,7 @@ export const requestContext: MiddlewareHandler = async (c, next) => {
 };
 
 export function configure(): boolean {
-    if (!enabled() || sdk !== null) return false;
+    if (config.otelExporterOtlpEndpoint === "" || sdk !== null) return false;
     const endpoint = config.otelExporterOtlpEndpoint;
     sdk = new NodeSDK({
         resource: resourceFromAttributes({ "service.name": "maxterview-backend", "deployment.environment": config.appEnv }),
@@ -171,12 +161,6 @@ export function configure(): boolean {
     sdk.start();
     for (const name of Object.keys(SIGNALS) as Signal[]) instrument(name);
     return true;
-}
-
-export function heartbeat(): NodeJS.Timeout {
-    const beat = () => record("app.uptime", (performance.now() - STARTED) / 1000);
-    beat();
-    return setInterval(beat, HEARTBEAT_INTERVAL_MS);
 }
 
 export async function shutdown(): Promise<void> {

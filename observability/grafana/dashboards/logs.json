@@ -282,124 +282,12 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 10
-          },
-          "unit": "s"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "failures"
-            },
-            "properties": [
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              },
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "red",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 17
-      },
-      "id": 6,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROM}"
-          },
-          "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, llm_stage) (rate(llm_client_call_duration_seconds_bucket{service_name=\"$app\"}[$__rate_interval])))",
-          "legendFormat": "p95 \u00b7 {{llm_stage}}",
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROM}"
-          },
-          "editorMode": "code",
-          "expr": "sum by (llm_stage) (rate(llm_client_call_duration_seconds_sum{service_name=\"$app\"}[$__rate_interval])) / sum by (llm_stage) (rate(llm_client_call_duration_seconds_count{service_name=\"$app\"}[$__rate_interval]))",
-          "legendFormat": "mean \u00b7 {{llm_stage}}",
-          "range": true,
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROM}"
-          },
-          "editorMode": "code",
-          "expr": "sum by (llm_stage) (rate(llm_client_call_duration_seconds_count{service_name=\"$app\", llm_outcome=\"error\"}[$__rate_interval]))",
-          "legendFormat": "errors \u00b7 {{llm_stage}}",
-          "range": true,
-          "refId": "C"
-        }
-      ],
-      "title": "LLM latency and failures by stage",
-      "type": "timeseries",
-      "description": "`cancelled` is the browser closing the stream; `error` is the provider failing."
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROM}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
             "fillOpacity": 10,
             "lineWidth": 1
           },
           "unit": "s"
         },
         "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "pool size"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              }
-            ]
-          },
           {
             "matcher": {
               "id": "byName",
@@ -458,33 +346,11 @@
           "legendFormat": "query p95 {{db_operation}}",
           "refId": "B",
           "range": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROM}"
-          },
-          "editorMode": "code",
-          "expr": "db_pool_size_ratio{service_name=\"$app\"}",
-          "legendFormat": "pool size",
-          "refId": "C",
-          "range": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROM}"
-          },
-          "editorMode": "code",
-          "expr": "db_pool_idle_ratio{service_name=\"$app\"}",
-          "legendFormat": "pool idle",
-          "refId": "D",
-          "range": true
         }
       ],
-      "title": "Database: wait, query, pool",
+      "title": "Database: wait and query",
       "type": "timeseries",
-      "description": "Database time and database connections in one place: the two halves of a query's cost, waiting for a pooled connection and running it, plus the pool's size and idle count. Waiting is measured apart from working on purpose, because only one of the two is the database's. The pool's series are on the right axis."
+      "description": "The two halves of a query's cost: waiting for a pooled connection, and running it. Waiting is measured apart from working on purpose, because only one of the two is the database's."
     },
     {
       "datasource": {
@@ -502,7 +368,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 25
+        "y": 17
       },
       "id": 8,
       "options": {

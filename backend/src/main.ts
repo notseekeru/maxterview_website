@@ -9,7 +9,6 @@ if (!config.clerkEnabled && config.appEnv !== "development" && config.appEnv !==
 }
 
 telemetry.configure();
-const beat = telemetry.enabled() ? telemetry.heartbeat() : null;
 initPool();
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
@@ -17,7 +16,6 @@ const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
 });
 
 async function shutdown(): Promise<void> {
-    if (beat !== null) clearInterval(beat);
     await closePool();
     await telemetry.shutdown();
     server.close(() => process.exit(0));
