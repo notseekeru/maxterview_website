@@ -1,17 +1,18 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getUsage, type Tier } from "@/lib/api";
+import { usageQueryOptions } from "@/lib/queries";
 
 const POLL_MS = 5000;
 const POLL_ATTEMPTS = 12; // ~1 minute, then stop and let the user drive
 const COOLDOWN_MS = 1000; // floor between checks, poll or click
 
-export function UpgradePendingNotice() {
-    const [params] = useSearchParams();
-    const pending = params.get("upgrade") === "pending";
-    const [tier, setTier] = useState<Tier | null>(null);
+export function UpgradePendingNotice({ pending }: { pending: boolean }) {
+    const queryClient = useQueryClient();
+    const query = useQuery({ ...usageQueryOptions, enabled: pending });
+    const tier = query.data?.tier ?? null;
     const [attempts, setAttempts] = useState(0);
     const [cooling, setCooling] = useState(false);
     const last = useRef(0);
@@ -25,16 +26,15 @@ export function UpgradePendingNotice() {
         setCooling(true);
         setTimeout(() => setCooling(false), COOLDOWN_MS);
         try {
-            setTier((await getUsage()).tier);
+            await queryClient.query({ ...usageQueryOptions, staleTime: 0 });
         } catch {
             // A failed poll is not worth surfacing: the badge and the manual button still work, and a
             // 401/timeout here says nothing about whether the payment landed.
         }
-    }, []);
+    }, [queryClient]);
 
     useEffect(() => {
         if (!pending || tier === "premium") return;
-        void check();
         // Only the poll advances `attempts`: the give-up copy is a claim about elapsed time, and a
         // customer who clicked the button 13 times has waited zero seconds.
         const tick = setInterval(() => {

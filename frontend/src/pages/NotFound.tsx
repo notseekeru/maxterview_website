@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@tanstack/react-router";
 
 import { LABEL } from "@/components/PagePrimitives";
 import { Button } from "@/components/ui/button";

@@ -1,49 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 
-import { type Analytics, type DashboardDims, getAnalytics, getDashboardDims, type Interview, listInterviews } from "@/lib/api";
-
-const PAGE = 50;
+import type { DashboardDims, Interview } from "@/lib/api";
+import { analyticsQueryOptions, dashboardQueryOptions, interviewsQueryOptions } from "@/lib/queries";
 
 export function useInterviews(archived: boolean) {
-    const [interviews, setInterviews] = useState<Interview[] | null>(null);
-    const [hasMore, setHasMore] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const tab = useRef(archived);
-    tab.current = archived;
+    const query = useInfiniteQuery(interviewsQueryOptions(archived));
     const busy = useRef(false);
+    const interviews: Interview[] = query.data?.pages.flat() ?? [];
 
-    const load = useCallback(
-        async (offset: number) => {
-            try {
-                const page = await listInterviews(PAGE, offset, archived);
-                if (tab.current !== archived) return;
-                setInterviews((prev) => (offset === 0 || prev === null ? page : [...prev, ...page]));
-                setHasMore(page.length === PAGE);
-                setError(null);
-            } catch {
-                if (tab.current === archived) setError("Could not load interviews.");
-            }
-        },
-        [archived],
-    );
+    async function refresh() {
+        await query.refetch();
+    }
 
-    useEffect(() => {
-        setInterviews(null);
-        void load(0);
-    }, [load]);
-
-    const refresh = useCallback(() => load(0), [load]);
-    const loadMore = useCallback(async () => {
+    async function loadMore() {
         if (busy.current) return;
         busy.current = true;
         try {
-            await load(interviews?.length ?? 0);
+            await query.fetchNextPage();
         } finally {
             busy.current = false;
         }
-    }, [load, interviews]);
+    }
 
-    return { interviews: interviews ?? [], loading: interviews === null && !error, error, refresh, hasMore, loadMore };
+    return {
+        interviews,
+        loading: query.isPending && !query.isError,
+        error: query.isError ? "Could not load interviews." : null,
+        refresh,
+        hasMore: query.hasNextPage,
+        loadMore,
+    };
 }
 
 export const TREND_WINDOW = 5;
@@ -116,43 +103,23 @@ function toDims(d: DashboardDims): InterviewDims {
 }
 
 export function useDashboard() {
-    const [data, setData] = useState<{ dims: InterviewDims; stats: DashboardDims } | null>(null);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        let alive = true;
-        getDashboardDims()
-            .then((d) => {
-                if (alive) setData({ dims: toDims(d), stats: d });
-            })
-            .catch(() => {
-                if (alive) setError("Could not load the dashboard.");
-            });
-        return () => {
-            alive = false;
-        };
-    }, []);
-
-    return { dims: data?.dims ?? EMPTY_DIMS, stats: data?.stats ?? null, error, loading: data === null && !error };
+    const query = useQuery({
+        ...dashboardQueryOptions,
+        select: (stats) => ({ dims: toDims(stats), stats }),
+    });
+    return {
+        dims: query.data?.dims ?? EMPTY_DIMS,
+        stats: query.data?.stats ?? null,
+        error: query.isError ? "Could not load the dashboard." : null,
+        loading: query.isPending && !query.isError,
+    };
 }
 
 export function useAnalytics() {
-    const [data, setData] = useState<Analytics | null>(null);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        let alive = true;
-        getAnalytics()
-            .then((a) => {
-                if (alive) setData(a);
-            })
-            .catch(() => {
-                if (alive) setError("Could not load your analytics.");
-            });
-        return () => {
-            alive = false;
-        };
-    }, []);
-
-    return { data, error, loading: data === null && !error };
+    const query = useQuery(analyticsQueryOptions);
+    return {
+        data: query.data ?? null,
+        error: query.isError ? "Could not load your analytics." : null,
+        loading: query.isPending && !query.isError,
+    };
 }

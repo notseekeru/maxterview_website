@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
-import { apiDetail, createInterview, createTemplate, type Depth, deleteTemplate, type InterviewDials, type InterviewTemplate, listResumes, listTemplates, type ResumeSummary, type TemplateInput, updateTemplate } from "@/lib/api";
+import { apiDetail, createInterview, createTemplate, type Depth, deleteTemplate, type InterviewDials, type InterviewTemplate, type TemplateInput, updateTemplate } from "@/lib/api";
 import { COMPANY_SIZES, CYNICISM, companySizeLabel, DEPTHS, DIAL_FIELDS, LEVELS, planBar, planSegments, planSummary, planTotals, ROLE_PRESETS } from "@/lib/interviewOptions";
+import { queryKeys, resumesQueryOptions, templatesQueryOptions } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { Icon } from "./AppIcons";
 import { LABEL } from "./PagePrimitives";
@@ -33,8 +35,6 @@ export function CreateInterviewForm({ onCreated }: Props) {
     const [depth, setDepth] = useState(1);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    const [templates, setTemplates] = useState<InterviewTemplate[] | null>(null);
-    const [resumes, setResumes] = useState<ResumeSummary[]>([]);
     const [resumeId, setResumeId] = useState<string | null>(null);
     const [lastUsedId, setLastUsedId] = useState<string | null>(() => localStorage.getItem(LAST_TEMPLATE_KEY));
     const [editor, setEditor] = useState<{ mode: "save" } | { mode: "rename"; id: string } | null>(null);
@@ -42,18 +42,26 @@ export function CreateInterviewForm({ onCreated }: Props) {
     const [showAllRoles, setShowAllRoles] = useState(false);
     const [templateBusy, setTemplateBusy] = useState(false);
     const [templateError, setTemplateError] = useState<string | null>(null);
+    const queryClient = useQueryClient();
+    const templates = useQuery(templatesQueryOptions).data ?? null;
+    const resumes = useQuery(resumesQueryOptions).data ?? [];
 
-    useEffect(() => {
-        listTemplates()
-            .then(setTemplates)
-            .catch(() => setTemplates(null));
-    }, []);
-
-    useEffect(() => {
-        listResumes()
-            .then(setResumes)
-            .catch(() => setResumes([]));
-    }, []);
+    const createTemplateMutation = useMutation({
+        mutationFn: (input: TemplateInput) => createTemplate(input),
+        onSuccess: (saved) => queryClient.setQueryData<InterviewTemplate[]>(queryKeys.templates, (list) => [saved, ...(list ?? [])]),
+    });
+    const updateTemplateMutation = useMutation({
+        mutationFn: ({ id, input }: { id: string; input: TemplateInput }) => updateTemplate(id, input),
+        onSuccess: (saved) => queryClient.setQueryData<InterviewTemplate[]>(queryKeys.templates, (list) => (list ?? []).map((x) => (x.id === saved.id ? saved : x))),
+    });
+    const deleteTemplateMutation = useMutation({
+        mutationFn: (id: string) => deleteTemplate(id),
+        onSuccess: (_data, id) => queryClient.setQueryData<InterviewTemplate[]>(queryKeys.templates, (list) => (list ?? []).filter((x) => x.id !== id)),
+    });
+    const createInterviewMutation = useMutation({
+        mutationFn: (input: Parameters<typeof createInterview>[0]) => createInterview(input),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.interviews }),
+    });
 
     function dialsFromForm(): InterviewDials {
         return {
@@ -150,8 +158,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
         }
         setTemplateError(null);
         try {
-            const saved = await createTemplate({ name, ...fieldsFromForm() });
-            setTemplates((list) => [saved, ...(list ?? [])]);
+            await createTemplateMutation.mutateAsync({ name, ...fieldsFromForm() });
             return true;
         } catch (e) {
             setTemplateError(apiDetail(e, "Could not save the preset."));
@@ -162,8 +169,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
     async function putTemplate(t: InterviewTemplate, patch: Partial<TemplateInput>): Promise<boolean> {
         setTemplateError(null);
         try {
-            const saved = await updateTemplate(t.id, bodyFrom(t, patch));
-            setTemplates((list) => (list ?? []).map((x) => (x.id === saved.id ? saved : x)));
+            await updateTemplateMutation.mutateAsync({ id: t.id, input: bodyFrom(t, patch) });
             return true;
         } catch (e) {
             setTemplateError(apiDetail(e, "Could not update the preset."));
@@ -174,8 +180,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
     async function removeTemplate(t: InterviewTemplate) {
         if (!confirm(`Delete preset "${t.name}"?`)) return;
         try {
-            await deleteTemplate(t.id);
-            setTemplates((list) => (list ?? []).filter((x) => x.id !== t.id));
+            await deleteTemplateMutation.mutateAsync(t.id);
             if (lastUsedId === t.id) remember(null);
         } catch (e) {
             setTemplateError(apiDetail(e, "Could not delete the preset."));
@@ -191,7 +196,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
         setBusy(true);
         setError(null);
         try {
-            const interview = await createInterview(fieldsFromForm());
+            const interview = await createInterviewMutation.mutateAsync(fieldsFromForm());
             onCreated(interview.id);
         } catch {
             setError("Failed to create interview. Is the backend running?");

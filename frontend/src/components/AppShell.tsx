@@ -1,6 +1,7 @@
 import { useClerk, useUser } from "@clerk/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Icon } from "@/components/AppIcons";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LABEL } from "@/components/PagePrimitives";
@@ -51,7 +52,7 @@ export function AppShell() {
 function Brand() {
     const navigate = useNavigate();
     return (
-        <button type="button" onClick={() => navigate("/")} className="flex h-14 shrink-0 items-center border-b border-transparent px-4 text-left font-serif text-lg tracking-[-0.015em]">
+        <button type="button" onClick={() => navigate({ to: "/" })} className="flex h-14 shrink-0 items-center border-b border-transparent px-4 text-left font-serif text-lg tracking-[-0.015em]">
             maxterview
         </button>
     );
@@ -76,17 +77,17 @@ function NavBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: ()
 
 function RailItem({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate: () => void }) {
     return (
-        <NavLink
+        <Link
             to={item.to}
-            end={item.index}
+            activeOptions={{ exact: item.index }}
             onClick={onNavigate}
             title={collapsed ? item.label : undefined}
             aria-label={collapsed ? item.label : undefined}
-            className={({ isActive }) => cn("flex items-center gap-3 rounded-md py-2 text-sm font-medium transition-colors", collapsed ? "justify-center px-0" : "px-3", isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}
+            className={cn("flex items-center gap-3 rounded-md py-2 text-sm font-medium transition-colors", collapsed ? "justify-center px-0" : "px-3", "text-muted-foreground hover:bg-accent/60 hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground")}
         >
             <Icon name={item.icon} className="h-4 w-4 shrink-0" />
             {!collapsed && <span className="truncate">{item.label}</span>}
-        </NavLink>
+        </Link>
     );
 }
 
@@ -97,6 +98,7 @@ function SessionFooter({ showName }: { showName: boolean }) {
 function ClerkSession({ showName }: { showName: boolean }) {
     const { user } = useUser();
     const clerk = useClerk();
+    const queryClient = useQueryClient();
     const name = user?.firstName ?? user?.fullName ?? user?.username ?? user?.primaryEmailAddress?.emailAddress.split("@")[0] ?? "";
     return (
         <ProfileMenu
@@ -110,7 +112,14 @@ function ClerkSession({ showName }: { showName: boolean }) {
             <button type="button" onClick={() => clerk.openUserProfile()} className={MENU_ITEM}>
                 Manage account
             </button>
-            <button type="button" onClick={() => void clerk.signOut({ redirectUrl: "/" })} className={MENU_ITEM}>
+            <button
+                type="button"
+                onClick={() => {
+                    queryClient.clear();
+                    void clerk.signOut({ redirectUrl: "/" });
+                }}
+                className={MENU_ITEM}
+            >
                 Sign out
             </button>
         </ProfileMenu>
@@ -194,7 +203,7 @@ function MobileTopBar() {
     return (
         <>
             <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur lg:hidden">
-                <button type="button" className="font-serif text-lg tracking-[-0.015em]" onClick={() => navigate("/")}>
+                <button type="button" className="font-serif text-lg tracking-[-0.015em]" onClick={() => navigate({ to: "/" })}>
                     maxterview
                 </button>
                 <Button variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setOpen(true)}>
@@ -223,7 +232,7 @@ function MobileTopBar() {
                                 className="w-full justify-start text-muted-foreground"
                                 onClick={() => {
                                     close();
-                                    navigate("/");
+                                    navigate({ to: "/" });
                                 }}
                             >
                                 <Icon name="logout" className="h-4 w-4" />

@@ -1,11 +1,13 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_TAKE_S, useRecorder, useSpeaker, useVoiceCapability } from "@/hooks/useInterviewVoice";
-import { apiDetail, type Feedback, finishInterview, getChat, getFeedback, getInterview, getOffer, httpStatus, MAX_TURN_CHARS, type Message, type Offer, openChat, regenerateFeedback, type StreamEvent, sendTurn, startInterview } from "@/lib/api";
+import { apiDetail, type Feedback, finishInterview, getChat, getFeedback, getInterview, httpStatus, MAX_TURN_CHARS, type Message, openChat, regenerateFeedback, type StreamEvent, sendTurn, startInterview } from "@/lib/api";
 import { segmentsFromPlan } from "@/lib/interviewOptions";
+import { offerQueryOptions, queryKeys } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { readVoicePref, writeVoicePref } from "@/lib/voice";
 import { Icon } from "./AppIcons";
@@ -33,7 +35,8 @@ export function InterviewChat({ interviewId, onExit }: Props) {
     const [assistBuf, setAssistBuf] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<Feedback | null>(null);
-    const [offer, setOffer] = useState<Offer | null>(null);
+    const queryClient = useQueryClient();
+    const { data: offer = null } = useQuery({ ...offerQueryOptions(feedback?.interview_id ?? ""), enabled: feedback !== null });
     const [quotaLocked, setQuotaLocked] = useState(false);
     const [interviewOver, setInterviewOver] = useState(false);
     const [hardcoreRun, setHardcoreRun] = useState(false);
@@ -168,21 +171,6 @@ export function InterviewChat({ interviewId, onExit }: Props) {
         if (feedback) scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
     }, [feedback]);
 
-    useEffect(() => {
-        if (!feedback) return;
-        let cancelled = false;
-        getOffer(feedback.interview_id)
-            .then((o) => {
-                if (!cancelled) setOffer(o);
-            })
-            .catch(() => {
-                if (!cancelled) setOffer(null);
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [feedback]);
-
     function toggleVoice() {
         const next = !voiceOn;
         setVoiceOn(next);
@@ -278,7 +266,12 @@ export function InterviewChat({ interviewId, onExit }: Props) {
         } finally {
             sendingRef.current = false;
             setStatus("ready");
+            if (answer !== null) void queryClient.invalidateQueries({ queryKey: queryKeys.usage });
         }
+    }
+
+    function invalidateAfterRun() {
+        void Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }), queryClient.invalidateQueries({ queryKey: queryKeys.analytics }), queryClient.invalidateQueries({ queryKey: queryKeys.interviews }), queryClient.invalidateQueries({ queryKey: queryKeys.usage })]);
     }
 
     async function openReview(load: () => Promise<Feedback>) {
@@ -305,6 +298,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
         setFinishing({ title: "Finishing your interview", dismissed: false, done: false });
         try {
             await finishInterview(interviewId);
+            invalidateAfterRun();
             await openReview(() => getFeedback(interviewId));
         } catch (e: unknown) {
             setError(apiDetail(e, "Failed to finish the interview."));
@@ -316,6 +310,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
     async function retryReview() {
         setFinishing({ title: "Rebuilding your review", dismissed: false, done: false });
         await openReview(() => regenerateFeedback(interviewId));
+        invalidateAfterRun();
     }
 
     async function redoReview() {
@@ -324,6 +319,8 @@ export function InterviewChat({ interviewId, onExit }: Props) {
         try {
             setFeedback(await regenerateFeedback(interviewId));
             await loadMessages();
+            void queryClient.invalidateQueries({ queryKey: queryKeys.offer(interviewId) });
+            invalidateAfterRun();
         } catch (e: unknown) {
             setRedoError(apiDetail(e, "Couldn't rebuild your review just now."));
         } finally {

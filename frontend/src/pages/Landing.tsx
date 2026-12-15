@@ -1,6 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { domAnimation, LazyMotion, MotionConfig, m, useScroll } from "motion/react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { LABEL } from "@/components/PagePrimitives";
 import { PlanPitch } from "@/components/PlanPitch";
 import { Button } from "@/components/ui/button";

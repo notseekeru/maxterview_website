@@ -1,8 +1,10 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { apiDetail, getUsage, startUpgrade } from "@/lib/api";
+import { apiDetail, startUpgrade } from "@/lib/api";
+import { usageQueryOptions } from "@/lib/queries";
 
 // QR Ph has no redirect page: `/billing/checkout` answers with a QR and the provider's own expiry, and
 // the customer scans it in any PH wallet. The entitlement flips on `payment.paid`, so this hook owns
@@ -14,6 +16,7 @@ const GRACE_MS = 120_000;
 const secondsLeft = (iso: string) => Math.max(0, Math.floor((Date.parse(iso) - Date.now()) / 1000));
 
 export function useQrCheckout() {
+    const queryClient = useQueryClient();
     const [qr, setQr] = useState<{ image_url: string; expires_at: string } | null>(null);
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -55,12 +58,13 @@ export function useQrCheckout() {
             }
             // A full reload, not a state patch: the shell's badge, the billing page and this hook all
             // read `/billing/usage` once on mount, and a remount is how they agree without an event bus.
-            void getUsage()
+            void queryClient
+                .query({ ...usageQueryOptions, staleTime: 0 })
                 .then((usage) => usage.tier === "premium" && window.location.reload())
                 .catch(() => {});
         }, POLL_MS);
         return () => clearInterval(tick);
-    }, [qr]);
+    }, [qr, queryClient]);
 
     // `qr` gates the modal: with no artifact there is nothing to show. Both plan cards mount this hook,
     // so without the gate a stray hidden dialog renders on every billing page.

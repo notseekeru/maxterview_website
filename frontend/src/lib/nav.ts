@@ -2,7 +2,7 @@ import type { IconName } from "@/components/AppIcons";
 
 export interface NavItem {
     label: string;
-    to: string;
+    to: "/dashboard" | "/resume" | "/interviews" | "/analytics" | "/settings/system" | "/settings/account" | "/settings/billing" | "/settings/docs";
     icon: IconName;
     index?: boolean;
 }

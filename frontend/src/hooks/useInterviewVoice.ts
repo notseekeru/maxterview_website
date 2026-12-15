@@ -1,32 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { apiDetail, getVoiceCapability, synthesizeSpeech, transcribeAudio, type VoiceCapability } from "@/lib/api";
+import { apiDetail, synthesizeSpeech, transcribeAudio, type VoiceCapability } from "@/lib/api";
+import { voiceCapabilityQueryOptions } from "@/lib/queries";
 import { cloudSpeaker, cloudTranscriber, createReader, micBlockedReason, type Transcriber, type VoiceReader } from "@/lib/voice";
 
 export function useVoiceCapability(): { capability: VoiceCapability | null; failed: boolean } {
-    const [capability, setCapability] = useState<VoiceCapability | null>(null);
-    const [failed, setFailed] = useState(false);
-    useEffect(() => {
-        let alive = true;
-        let retry: ReturnType<typeof setTimeout> | undefined;
-        const load = (attempt: number) => {
-            void getVoiceCapability()
-                .then((got) => {
-                    if (alive) setCapability(got);
-                })
-                .catch(() => {
-                    if (!alive) return;
-                    if (attempt === 0) retry = setTimeout(() => load(1), 800);
-                    else setFailed(true);
-                });
-        };
-        load(0);
-        return () => {
-            alive = false;
-            clearTimeout(retry);
-        };
-    }, []);
-    return { capability, failed };
+    const { data, isError } = useQuery(voiceCapabilityQueryOptions);
+    return { capability: data ?? null, failed: isError };
 }
 
 export function useSpeaker(enabled: boolean) {

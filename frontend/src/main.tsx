@@ -1,11 +1,40 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
-import "./index.css";
-import { initErrorBeacon } from "./lib/errorBeacon.ts";
 
-// No ClerkProvider here on purpose: the public landing route must not download the auth SDK.
-// The provider lives in the lazy <ClerkLayout> (see App.tsx).
+import { CrashScreen } from "@/components/ErrorBoundary";
+import { initErrorBeacon, reportRenderCrash } from "@/lib/errorBeacon";
+import "./index.css";
+import { routeTree } from "./routeTree.gen";
+
+const queryClient = new QueryClient({
+    defaultOptions: {
+        queries: {
+            staleTime: 0,
+            retry: false,
+            refetchOnWindowFocus: false,
+        },
+    },
+});
+
+const router = createRouter({
+    routeTree,
+    defaultPreload: "intent",
+    scrollRestoration: true,
+    defaultErrorComponent: CrashScreen,
+    defaultOnCatch: (error, info) => {
+        console.error("unhandled render error", error, info.componentStack);
+        reportRenderCrash(error instanceof Error ? error : new Error(String(error)), info.componentStack);
+    },
+});
+
+declare module "@tanstack/react-router" {
+    interface Register {
+        router: typeof router;
+    }
+}
+
 const rootElement = document.getElementById("root");
 
 if (!rootElement) {
@@ -14,7 +43,9 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
     <StrictMode>
-        <App />
+        <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+        </QueryClientProvider>
     </StrictMode>,
 );
 

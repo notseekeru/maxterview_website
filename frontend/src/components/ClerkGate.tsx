@@ -1,12 +1,14 @@
 import { ClerkFailed, ClerkLoading, ClerkProvider, Show, SignIn, SignUp } from "@clerk/react";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { clerkPublishableKey } from "@/lib/config";
 
 export function ClerkLayout() {
-    const { pathname, search } = useLocation();
+    const { pathname } = useLocation();
     const authMode = authModeFor(pathname);
     return (
         <ClerkProvider publishableKey={clerkPublishableKey}>
@@ -14,7 +16,7 @@ export function ClerkLayout() {
             <ClerkFailed>
                 <GateFailed />
             </ClerkFailed>
-            {authMode ? <AuthBranch mode={authMode} /> : <GateBranch from={pathname + search} />}
+            <Outlet />
         </ClerkProvider>
     );
 }
@@ -25,31 +27,40 @@ function authModeFor(pathname: string): "sign-in" | "sign-up" | null {
     return null;
 }
 
-function AuthBranch({ mode }: { mode: "sign-in" | "sign-up" }) {
-    const target = afterAuth();
+export function AuthPage({ mode, target }: { mode: "sign-in" | "sign-up"; target?: string }) {
+    const to = target ?? "/dashboard";
     return (
         <>
             <Show when="signed-in">
-                <Navigate to={target} replace />
+                <Navigate to={to as "/dashboard"} href={to} replace />
             </Show>
             <Show when="signed-out">
-                <div className="flex min-h-screen items-center justify-center bg-background p-6">{mode === "sign-in" ? <SignIn routing="hash" signUpUrl={crossLink("/sign-up", target)} forceRedirectUrl={target} /> : <SignUp routing="hash" signInUrl={crossLink("/sign-in", target)} forceRedirectUrl={target} />}</div>
+                <div className="flex min-h-screen items-center justify-center bg-background p-6">{mode === "sign-in" ? <SignIn routing="hash" signUpUrl={crossLink("/sign-up", to)} forceRedirectUrl={to} /> : <SignUp routing="hash" signInUrl={crossLink("/sign-in", to)} forceRedirectUrl={to} />}</div>
             </Show>
         </>
     );
 }
 
-function GateBranch({ from }: { from: string }) {
+export function RequireAuth() {
     return (
         <>
             <Show when="signed-out">
-                <Navigate to={signInPath(from)} replace />
+                <SignedOutGate />
             </Show>
             <Show when="signed-in">
                 <Outlet />
             </Show>
         </>
     );
+}
+
+function SignedOutGate() {
+    const queryClient = useQueryClient();
+    const { pathname, searchStr } = useLocation();
+    useEffect(() => {
+        queryClient.clear();
+    }, [queryClient]);
+    return <Navigate to="/sign-in" search={{ redirect_url: pathname + searchStr }} replace />;
 }
 
 function GateSkeleton() {
@@ -82,15 +93,6 @@ function GateFailed() {
             <Button onClick={() => window.location.reload()}>Retry</Button>
         </div>
     );
-}
-
-function signInPath(from: string) {
-    return `/sign-in?redirect_url=${encodeURIComponent(from)}`;
-}
-
-function afterAuth(): string {
-    const wanted = new URLSearchParams(window.location.search).get("redirect_url") ?? "";
-    return /^\/(?!\/)/.test(wanted) ? wanted : "/dashboard";
 }
 
 function crossLink(path: string, target: string) {

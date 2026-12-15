@@ -1,5 +1,5 @@
 import { useUser } from "@clerk/react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "@tanstack/react-router";
 
 import { CreateInterviewForm } from "@/components/CreateInterviewForm";
 import { DashboardStats } from "@/components/DashboardStats";
@@ -9,18 +9,18 @@ import { Button } from "@/components/ui/button";
 import { useDashboard } from "@/hooks/useInterviewData";
 import { clerkEnabled } from "@/lib/config";
 
-export function AppHome() {
+export function AppHome({ upgradePending }: { upgradePending: boolean }) {
     const navigate = useNavigate();
     const { loading, dims, stats, error } = useDashboard();
 
     return (
         <Page wide title="Dashboard" heading={<Greeting />} actions={<QuickActions />}>
-            <UpgradePendingNotice />
+            <UpgradePendingNotice pending={upgradePending} />
 
             <DashboardStats loading={loading} dims={dims} stats={stats} statsError={error} />
 
             <section id="new-interview" className="scroll-mt-20">
-                <CreateInterviewForm onCreated={(id) => navigate(`/interviews/${id}`)} />
+                <CreateInterviewForm onCreated={(id) => void navigate({ to: "/interviews/$id", params: { id } })} />
             </section>
         </Page>
     );

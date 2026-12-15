@@ -1,30 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
-
 import { useQrCheckout } from "@/components/QrCheckout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getUsage, turnsToday, type Usage } from "@/lib/api";
+import { useUsage } from "@/hooks/useUsage";
+import { turnsToday } from "@/lib/api";
 import { clerkEnabled } from "@/lib/config";
 
 // Quota-status badge (GET /billing/usage).
 export function UsageBadge() {
-    const [usage, setUsage] = useState<Usage | null>(null);
-    const [error, setError] = useState(false);
+    const { usage, failed } = useUsage();
 
-    const load = useCallback(async () => {
-        try {
-            setUsage(await getUsage());
-            setError(false);
-        } catch {
-            setError(true);
-        }
-    }, []);
-
-    useEffect(() => {
-        void load();
-    }, [load]);
-
-    if (error) return null;
+    if (failed) return null;
     if (!usage) return <Badge variant="secondary">…</Badge>;
 
     const isDev = usage.tier === "dev";
@@ -48,13 +33,7 @@ export function UsageBadge() {
 
 export function UpgradeNotice() {
     const { start, busy, error, modal } = useQrCheckout();
-    const [usage, setUsage] = useState<Usage | null>(null);
-
-    useEffect(() => {
-        getUsage()
-            .then(setUsage)
-            .catch(() => {});
-    }, []);
+    const { usage } = useUsage();
 
     const paid = usage?.tier === "premium" || usage?.tier === "dev";
     const body = !usage ? "Turns come back at 00:00 UTC." : paid ? "Every turn in today's allowance is spent. It comes back at 00:00 UTC." : "Free runs on a small daily allowance. Pro raises it, and gives you more room for resumes.";

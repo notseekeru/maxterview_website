@@ -9,7 +9,7 @@ answer like a chess engine would (brilliant → blunder), and scores the run: ac
 hire/reject call, tips.
 
 Stack: **Hono on Node 24** (backend) + **React + TypeScript + Vite** (SPA) + **PostgreSQL 18**, run with
-Docker Compose. Frontend: Tailwind 4 + shadcn/ui + react-router.
+Docker Compose. Frontend: Tailwind 4 + shadcn/ui + TanStack Router + TanStack Query.
 NvidiaNim, Neon Postgres, Cloudflare Workers AI, PayMongo, Grafana Cloud + Loki + Tempo
 
 Docs:

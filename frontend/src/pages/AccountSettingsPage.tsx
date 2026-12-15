@@ -1,6 +1,6 @@
 import { SignOutButton, useUser } from "@clerk/react";
+import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
-import { Link } from "react-router-dom";
 
 import { LABEL, Page } from "@/components/PagePrimitives";
 import { TurnsMeter } from "@/components/TurnsMeter";

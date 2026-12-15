@@ -1,5 +1,5 @@
+import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 
 import { AccuracyTrendChart } from "@/components/AccuracyTrendChart";
 import { DecisionChip } from "@/components/DecisionVerdict";
@@ -167,7 +167,7 @@ function readout(dims: InterviewDims): string {
 interface Step {
     title: string;
     body: string;
-    to?: string;
+    to?: "#new-interview" | "/interviews";
     action?: string;
 }
 
@@ -223,9 +223,9 @@ function Next({ steps, dims, finished, className }: { steps: Step[]; dims: Inter
     );
 }
 
-function StepLink({ to, label }: { to: string; label: string }) {
+function StepLink({ to, label }: { to: NonNullable<Step["to"]>; label: string }) {
     const className = cn(LABEL, "whitespace-nowrap text-muted-foreground", CAPTION_LINK);
-    return to.startsWith("#") ? (
+    return to === "#new-interview" ? (
         <a href={to} className={className}>
             {label}
         </a>
@@ -315,7 +315,7 @@ function RecentRuns({ className }: { className?: string }) {
                                 <tr key={run.id} className="border-t">
                                     <td className="pr-3 py-1.5 font-mono text-[0.65rem] tabular-nums text-muted-foreground">{monthDay(run.created_at)}</td>
                                     <th scope="row" className="py-1.5 pr-3 text-left font-normal">
-                                        <Link to={`/interviews/${run.id}`} title={run.role} className="block truncate hover:underline">
+                                        <Link to="/interviews/$id" params={{ id: run.id }} title={run.role} className="block truncate hover:underline">
                                             {run.role}
                                         </Link>
                                     </th>

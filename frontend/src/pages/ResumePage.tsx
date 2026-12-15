@@ -1,3 +1,4 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HighlightedTextarea } from "@/components/HighlightedTextarea";
 import { Page } from "@/components/PagePrimitives";
@@ -6,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { StateNote } from "@/components/ui/state";
-import { apiDetail, createResume, deleteResume, extractResume, getResume, getResumeReview, getUsage, httpStatus, listResumes, type Resume as ResumeRecord, type ResumeReview, type ResumeSummary, retryRewrite, reviewResume, updateResume } from "@/lib/api";
+import { apiDetail, createResume, deleteResume, extractResume, httpStatus, type ResumeSummary, retryRewrite, reviewResume, updateResume } from "@/lib/api";
+import { queryKeys, resumeQueryOptions, resumeReviewQueryOptions, resumesQueryOptions, usageQueryOptions } from "@/lib/queries";
 import { replaceLine } from "@/lib/resumeText";
 import { cn } from "@/lib/utils";
 
@@ -29,9 +31,12 @@ interface UndoStep {
 }
 
 export function ResumePage() {
-    const [rows, setRows] = useState<ResumeSummary[]>([]);
+    const queryClient = useQueryClient();
+    const resumesQuery = useQuery(resumesQueryOptions);
+    const { data: usage } = useQuery(usageQueryOptions);
+    const rows = resumesQuery.data ?? [];
+    const limit = usage?.resume_limit ?? null;
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
-    const [limit, setLimit] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -40,17 +45,55 @@ export function ResumePage() {
     const [pasting, setPasting] = useState(false);
     const [importing, setImporting] = useState(false);
     const [restore, setRestore] = useState<Draft | null>(null);
-    const [review, setReview] = useState<ResumeReview | null>(null);
-    const [reviewing, setReviewing] = useState(false);
     const [reviewError, setReviewError] = useState<string | null>(null);
+    const [reviewing, setReviewing] = useState(false);
     const [past, setPast] = useState<UndoStep[]>([]);
     const [future, setFuture] = useState<UndoStep[]>([]);
     const [finished, setFinished] = useState<Set<string>>(new Set());
     const [focusLine, setFocusLine] = useState<{ quote: string; n: number } | null>(null);
     const [hover, setHover] = useState<{ source: string; rewrite: string } | null>(null);
     const burst = useRef(0);
+    const bootstrapped = useRef(false);
+    const previousDraftId = useRef(draft.id);
     const editing = draft.id !== null || pasting;
     const showDrop = !editing && importing;
+    const reviewQuery = useQuery({ ...resumeReviewQueryOptions(draft.id ?? ""), enabled: draft.id !== null });
+    const review = draft.id ? (reviewQuery.data ?? null) : null;
+
+    const saveMutation = useMutation({
+        mutationFn: (input: { id: string | null; name: string; text: string }) => (input.id ? updateResume(input.id, { name: input.name, text: input.text }) : createResume({ name: input.name, text: input.text })),
+        onSuccess: async (saved) => {
+            queryClient.setQueryData(queryKeys.resume(saved.id), saved);
+            queryClient.setQueryData<ResumeSummary[]>(queryKeys.resumes, (list) => {
+                const current = list ?? [];
+                return current.some((r) => r.id === saved.id) ? current.map((r) => (r.id === saved.id ? saved : r)) : [saved, ...current];
+            });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.resumeReview(saved.id) });
+        },
+    });
+    const deleteMutation = useMutation({
+        mutationFn: deleteResume,
+        onSuccess: (_data, id) => {
+            queryClient.setQueryData<ResumeSummary[]>(queryKeys.resumes, (list) => (list ?? []).filter((r) => r.id !== id));
+            queryClient.removeQueries({ queryKey: queryKeys.resume(id) });
+            queryClient.removeQueries({ queryKey: queryKeys.resumeReview(id) });
+        },
+    });
+    const reviewMutation = useMutation({
+        mutationFn: reviewResume,
+        onSuccess: async (reviewResult, id) => {
+            queryClient.setQueryData(queryKeys.resumeReview(id), reviewResult);
+            await queryClient.invalidateQueries({ queryKey: queryKeys.usage });
+        },
+    });
+    const rewriteMutation = useMutation({
+        mutationFn: ({ id, source }: { id: string; source: string }) => retryRewrite(id, source),
+        onSuccess: async (reviewResult, { id }) => {
+            queryClient.setQueryData(queryKeys.resumeReview(id), reviewResult);
+            await queryClient.invalidateQueries({ queryKey: queryKeys.usage });
+        },
+    });
+    const extractMutation = useMutation({ mutationFn: extractResume });
 
     useEffect(() => {
         if (pasting) document.getElementById("resume-text")?.focus();
@@ -68,36 +111,40 @@ export function ResumePage() {
     }, []);
 
     const load = useCallback(async () => {
-        const usage = getUsage().catch(() => null);
+        const first = resumesQuery.data?.[0];
+        if (!first) return;
         try {
-            const list = await listResumes();
-            setRows(list);
-            if (list.length) {
-                const full = await getResume(list[0].id);
-                setDraft({ id: full.id, name: full.name, text: full.text });
-                resetHistory();
-            }
+            const full = await queryClient.query({ ...resumeQueryOptions(first.id), staleTime: 0 });
+            setDraft({ id: full.id, name: full.name, text: full.text });
+            resetHistory();
         } catch {
+            bootstrapped.current = false;
             setError("Could not load your resumes.");
         }
-        setLimit((await usage)?.resume_limit ?? null);
-    }, [resetHistory]);
+    }, [queryClient, resetHistory, resumesQuery.data]);
 
     useEffect(() => {
-        void load();
-    }, [load]);
+        if (bootstrapped.current) return;
+        if (resumesQuery.data?.[0]) {
+            bootstrapped.current = true;
+            void load();
+        } else if (resumesQuery.isSuccess) {
+            bootstrapped.current = true;
+        }
+    }, [load, resumesQuery.data, resumesQuery.isSuccess]);
 
-    const loadReview = useCallback(async (id: string | null) => {
-        setReviewError(null);
-        setFinished(new Set());
-        setReview(id ? await getResumeReview(id).catch(() => null) : null);
-    }, []);
+    useEffect(() => {
+        if (resumesQuery.isError) setError("Could not load your resumes.");
+    }, [resumesQuery.isError]);
 
     // Keyed on the id alone: a save rewrites the stored text and the server retires the review on its
     // own, so the refetch after save is what keeps an edited resume from showing the old advice.
     useEffect(() => {
-        void loadReview(draft.id);
-    }, [draft.id, loadReview]);
+        if (previousDraftId.current === draft.id) return;
+        previousDraftId.current = draft.id;
+        setReviewError(null);
+        setFinished(new Set());
+    }, [draft.id]);
 
     async function reviewCurrent() {
         if (!draft.id) return;
@@ -105,7 +152,7 @@ export function ResumePage() {
         setReviewError(null);
         setFinished(new Set());
         try {
-            setReview(await reviewResume(draft.id));
+            await reviewMutation.mutateAsync(draft.id);
         } catch (e) {
             setReviewError(apiDetail(e, "Could not review this resume."));
         } finally {
@@ -192,7 +239,7 @@ export function ResumePage() {
         if (!draft.id) return;
         setReviewError(null);
         try {
-            setReview(await retryRewrite(draft.id, source));
+            await rewriteMutation.mutateAsync({ id: draft.id, source });
         } catch (e) {
             setReviewError(apiDetail(e, "Could not retry that edit."));
         }
@@ -222,7 +269,7 @@ export function ResumePage() {
         setCapped(false);
         setNotice(null);
         try {
-            const got = await extractResume(file);
+            const got = await extractMutation.mutateAsync(file);
             setDraft({ id: null, name: file.name.replace(/\.pdf$/i, "").slice(0, 80), text: got.text });
             resetHistory();
             setPasting(true);
@@ -246,15 +293,14 @@ export function ResumePage() {
         setError(null);
         setCapped(false);
         try {
-            const saved = draft.id ? await updateResume(draft.id, { name, text: draft.text }) : await createResume({ name, text: draft.text });
-            setRows((list) => (draft.id ? list.map((r) => (r.id === saved.id ? saved : r)) : [saved, ...list]));
+            const saved = await saveMutation.mutateAsync({ id: draft.id, name, text: draft.text });
             setDraft({ id: saved.id, name: saved.name, text: saved.text });
             setPasting(false);
             setImporting(false);
             setRestore(null);
             setNotice("Saved.");
-            // An edit keeps the id, so the effect above cannot see it: only a create fires that one.
-            if (draft.id) await loadReview(saved.id);
+            setReviewError(null);
+            setFinished(new Set());
         } catch (e) {
             fail(e, "Could not save this resume.");
         } finally {
@@ -270,7 +316,7 @@ export function ResumePage() {
         setPasting(false);
         if (draft.id === id) return;
         try {
-            const full: ResumeRecord = await getResume(id);
+            const full = await queryClient.query({ ...resumeQueryOptions(id), staleTime: 0 });
             setDraft({ id: full.id, name: full.name, text: full.text });
             resetHistory();
             setRestore(null);
@@ -329,11 +375,10 @@ export function ResumePage() {
         setBusy(true);
         setError(null);
         try {
-            await deleteResume(draft.id);
+            await deleteMutation.mutateAsync(draft.id);
             // The list lives inside the editor card, so a delete has to open what is left or the card
             // (and with it the only way back to another resume) disappears with the last row.
             const rest = rows.filter((r) => r.id !== draft.id);
-            setRows(rest);
             setDraft(EMPTY_DRAFT);
             resetHistory();
             setPasting(false);
