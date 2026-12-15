@@ -71,7 +71,7 @@ prod-scan: prod-build
 		docker run --rm \
 			-v /var/run/docker.sock:/var/run/docker.sock \
 			-v $(CURDIR)/$$ctx/.trivyignore.yaml:/.trivyignore.yaml \
-			aquasec/trivy:0.74.0 image \
+			aquasec/trivy:0.76.2 image \
 			--skip-dirs "root/.cache,usr/local" \
 			--pkg-types os \
 			--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \

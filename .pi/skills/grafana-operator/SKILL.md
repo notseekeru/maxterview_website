@@ -33,18 +33,18 @@ URL=$GRAFANA_URL   # set in .env
 | Folder, project          | `maxterview` — rule group + dashboard                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Folder, Grafana's own    | `afys5ycv6iv40b` — the 11 Cloud dashboards, all `provisioned: true` with `provisionedExternalId: dashboard.json`, so they are the stack's whole board set beside `maxterview-logs`; leave them                                                                                                                                                                                                                                                                         |
 | Folder, vendor           | `frontend-observability-asserts`, 14 inert `asserts:feo11y_*` rules the Asserts app recreates; see Not yours                                                                                                                                                                                                                                                                                                                                                           |
-| Rule group               | `maxterview-logs`, interval 60s, 13 rules: the 8 kit rules (3 Prometheus: 5xx, model failures, liveness via `absent(target_info)`; 5 Loki: tracebacks, browser errors, dropped OTLP batches from the Alloy stream, swallowed `llm.feedback.*` failures, voice/Clerk dependency failures) plus the 4 payment rules `--payments` appends                                                                                                                                 |
-| Dashboard                | `maxterview-logs` (uid = same slug), 6 panels (3 Loki, 3 Prometheus); traces are reached from a log line's `trace_id` instead of a panel                                                                                                                                                                                                                                                                                                                               |
-| Rule uids                | 5xx `cfys2cemal24ga`, llm failures `efys2cf010ykgc`, app not reporting `eg0wndbltmakgc`, tracebacks `afys2cfcxi2v4e`, browser errors `afystat9eb1tsb`, telemetry export failing `cfz9q0s3wfncwb`, feedback path failing `ag0wndblw46wwe`, outside dependency failing `eg0wndblw46wxc`, site unreachable `fg0wgbrl0dhxcb`; payments: provider failing `cfziwcmzy4r28c`, webhook rejected `efziwcn00mneob`, unattributable `afziwcn034jr4f`, money back `dfziwcn05mg3kb` |
+| Rule group               | `maxterview-logs`, interval 60s, the kit rules from `observability/grafana/rules/alerting.json` (5xx, liveness, db pool wait, slow app routes, backend errors, browser errors, Alloy export failures, model failures, dependency failures, container/node saturation) plus the `--payments` and `--uptime` rules when enabled |
+| Dashboard                | `maxterview-logs` (uid = same slug), panels from `observability/grafana/dashboards/logs.json`; traces are reached from a log line's `trace_id` instead of a panel |
+| Rule uids                | Read from `GET /api/v1/provisioning/folder/maxterview/rule-groups/maxterview-logs`; bootstrap merges live uids by title, so keep rule titles stable when editing the JSON |
 | Contact point            | `slack-maxterview` (uid `dfys2agrrsr9ce`, type slack; webhook is a secret in Infisical)                                                                                                                                                                                                                                                                                                                                                                                |
 | Root notification policy | receiver `slack-maxterview`, `group_by = [grafana_folder, alertname]`, `provenance: api`                                                                                                                                                                                                                                                                                                                                                                               |
 | Loki datasource          | `grafanacloud-logs` (also `grafanacloud-prom`, `-traces`, `-profiles`)                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Datasources belong to the **stack** and are shared by every project on it. There is no per-project
 datasource and none should be created: a project is isolated by folder + the `app` label on logs and
-`service_name` on metrics (the app sets it from `telemetry.py`).
+`service_name` on metrics (the app sets it from `backend/src/observability.ts`).
 
-The three Prometheus rules and three dashboard panels read the app's OTLP export through the in-cluster
+The Prometheus rules and metric panels read the app's OTLP export through the in-cluster
 Alloy. A window with no batches is **data loss, not quiet**: measured 2026-09-25, 103 dropped batches
 in one hour, every one `lookup ... server misbehaving` (CoreDNS SERVFAIL), and the gap in traces and
 metrics is permanent. That is what the dropped-batch rule watches.
@@ -53,11 +53,9 @@ A bare instant selector reads **empty for any app idle more than 5 minutes** (Pr
 which is how this pipeline looked dead on 2026-09-27 while the same day held 14,202 samples. Check
 through a lookback:
 `sum(increase(http_server_request_duration_seconds_count{service_name="maxterview-backend"}[24h]))`.
-Every metric rule reads NoData as OK, so the two counters catch a burst of 5xx while traffic flows and
-cannot notice an outage. `absent(target_info)` is the one that can: `target_info` and the app's
-heartbeat gauge are the only backend series that exist with zero traffic, and only because the app
-re-sets that gauge faster than the SDK's export interval (a process that has taken no request exports
-nothing at all, which is how this rule fired on every idle deploy). NoData is what `absent()` returns
+Every metric rule reads NoData as OK, so the 5xx rule catches a burst while traffic flows and
+cannot notice an outage. `absent(target_info)` is the one that can: `target_info` is the only backend
+series that exists with zero traffic. NoData is what `absent()` returns
 while it is healthy, and a real absence fires roughly 10 minutes after the last sample (Prometheus
 staleness plus the rule's `for`).
 
@@ -161,7 +159,7 @@ curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/datasources/proxy/uid/grafan
   `event=~"llm.*(unavailable|failed|transport_error)"` → 0 rows where
   `event=~"llm[a-z._]*(unavailable|failed|transport_error)"` → all 6, and `level=~".*(error|warning)"`
   works fine — so the trap is narrow, looks healthy (`health: ok`, `state: inactive`), and is invisible
-  under `noDataState: OK`. The live `maxterview: llm failures` rule carried it and could never fire.
+  under `noDataState: OK`. The live `maxterview: model failures` rule carried it and could never fire.
   Test any new alternation regex against a real row before trusting it.
 - `event="browser.error"` (the frontend beacon) is logged at **`level: info`**, so a `level="error"`
   panel or filter misses every browser error while looking healthy. Filter on `event`, not `level`.
@@ -190,7 +188,7 @@ leaves them UI-editable. Measured on this stack, 3 rules created by
 | `disable_provenance: true`                           | `none`               | editable |
 | `disable_provenance: false`                          | `api`                | locked   |
 
-The four live `maxterview` rules read `provenance: api`, i.e. **locked** — so any claim that they are
+The live `maxterview` rules read `provenance: api`, i.e. **locked** — so any claim that they are
 UI-editable because the MCP created them is wrong. After any write, read provenance back rather than
 assuming.
 
@@ -249,5 +247,5 @@ them.
 | `grafanactl`                            | superseded by `gcx`                                                                                                                                               |
 | Git Sync                                | dashboards and folders only, no alert rules                                                                                                                       |
 | `grafana_apps_rules_alertrule_v0alpha1` | alpha, feature-gated                                                                                                                                              |
-| Terraform                               | correct but a second system for thirteen rules; if that ever pays off, `terraform import grafana_rule_group.x "maxterview:maxterview-logs"` imports today's group |
+| Terraform                               | correct but a second system for the rules; if that ever pays off, `terraform import grafana_rule_group.x "maxterview:maxterview-logs"` imports today's group |
 | `bootstrap.py` + this repo              | the shipped answer: PUT-based provisioning, folder + label isolation, repo is the only writer                                                                     |

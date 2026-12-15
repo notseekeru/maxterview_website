@@ -4,7 +4,7 @@
   ./bootstrap.py <project> [app-label] [--datasource UID] [--prometheus-datasource UID] [--receiver NAME] [--url URL] [--payments] [--dry-run] [--delete]
 
 Creates folder `<project>`, rule group `<project>-logs` and dashboard `<project>-logs`. The group counts
-5xx and liveness from the OTLP metrics, and reads error-level tracebacks, browser errors, swallowed
+5xx and liveness from the OTLP metrics, and reads error-level backend logs, browser errors, swallowed
 model failures and the voice/Clerk dependency failures from the logs. The dashboard covers logs and
 both metric groups, so a project that only ships logs still gets a usable board with dead metric
 panels.

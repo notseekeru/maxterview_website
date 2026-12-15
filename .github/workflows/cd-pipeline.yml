@@ -51,7 +51,7 @@ jobs:
             port: 8080
             health_endpoint: /
             # Nginx image has no venv; skip set is moot-noise only.
-            skip_dirs: "root/.cache,app/.venv,usr/local"
+            skip_dirs: "root/.cache,usr/local"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

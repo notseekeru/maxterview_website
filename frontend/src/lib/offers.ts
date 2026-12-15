@@ -19,7 +19,7 @@ export function bandPosition(offer: Offer): number {
     return span <= 0 ? 100 : Math.max(0, Math.min(100, Math.round((100 * (offer.base_salary - offer.band_low)) / span)));
 }
 
-// Tone per backend tier slug (app/offer.py owns the slugs and the labels; this owns only the colour).
+// Tone per backend tier slug (backend/src/services/offer.ts owns the slugs and the labels; this owns only the colour).
 // Literal classes, not a computed `bg-[var(--chart-${n})]`: Tailwind only extracts names it can see.
 const TIER_TONES: Record<string, string> = {
     below: "border-muted-foreground/40 text-muted-foreground",

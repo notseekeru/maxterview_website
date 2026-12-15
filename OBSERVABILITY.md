@@ -1,8 +1,7 @@
 # OBSERVABILITY: maxterview
 
 Structured logs carry every content event, OTLP carries every duration and count, and a log line
-carries the trace id, so the two join. Decisions: no backend error tracker (Loki already receives the
-tracebacks), no third-party browser error tracker (a beacon posts browser errors into the same logs),
+carries the trace id, so the two join. Decisions: no backend error tracker (the app's log lines already reach Loki), no third-party browser error tracker (a beacon posts browser errors into the same logs),
 no RUM (the browser has no trace context to contribute yet), Grafana Cloud free tier, and the app holds
 no telemetry write credential in either pipeline.
 
@@ -18,7 +17,7 @@ Only the push paths can lose data. The log path is a local write, so an Alloy ou
 
 ## Logs in the app
 
-- pino with an `AsyncLocalStorage` mixin, so request lines and unhandled errors are JSON in every env. Hono's own logger is unused: the middleware replaces it.
+- pino with an `AsyncLocalStorage` mixin, so request lines and log events are JSON in every env. Hono's own logger is unused: the middleware replaces it.
 - One `http.request` line per request, `/health` skipped, `X-Request-ID` on every response. Identity is read from the Hono context at log time, after the auth middleware has set it.
 - `llm.chat.completed` / `llm.chat.failed` carry model, latency and chars. Tokens would need `stream_options.include_usage` in the provider payload; not requested.
 - Browser errors reach the same logs from every page, signed in or not: message, path, and the component stack of an `ErrorBoundary` render crash. Component names survive minification, a JS stack would not, so none is sent. Deduped, at most 5 per page load, field caps plus a 4 KiB declared-length check taken before the body is parsed; the per-client rate limit is the volume ceiling.
@@ -42,17 +41,17 @@ Alloy tails pod stdout through the Kubernetes API into Grafana Cloud Loki, label
 - The root span wraps the same region `duration_ms` measures. Every model call carries `llm.stage` (chat/chat.close/review/review_rewrite/judge/grader/formatter/classify/shout), which is the only way to see that a feedback run is several calls in a row and which one owns the clock. The probe path creates no span, no sample and no line: it alone filled the first Tempo page and would have buried every real trace in the search list.
 - Grafana Cloud gives every legacy service its own basic-auth user and the OTLP gateway another, the stack tenancy id shared with profiles and insights. Point the exporter at the wrong one and every batch is dropped with HTTP 401 while the receiver keeps accepting, the app logs nothing and the panels read empty. Only the tenancy id answers 200.
 - `http.server.request.duration` and the two database histograms that keep waiting apart from working: `db.pool.wait.duration`, and `db.query.duration` labelled by operation. Bucket boundaries are pinned in the SDK because its defaults are written for milliseconds and applied whatever the unit.
-- The route label is the matched template, never the raw path, so a scanner sweeping URLs cannot mint a series per URL. Labels stay route, method, status, model, stage, outcome; never `interview_id` or `user_sub`.
+- The route label is the matched template, never the raw path, so a scanner sweeping URLs cannot mint a series per URL. Labels stay route, method, status, db operation, model and stage; never `interview_id` or `user_sub`.
 - The log context carries `trace_id` and `span_id`, which is the whole Grafana-side wiring: the Loki datasource already carries the derived-field regex, and Tempo already points at logs, metrics and profiles.
 - One collector for both signals. The OTLP receiver is unauthenticated inside the namespace, the same trust boundary the log tailing already relies on.
-- An unset `OTEL_EXPORTER_OTLP_ENDPOINT` has to fail the pod's startup rather than leave a silently empty endpoint, so Terraform carries all four secret keys before this revision syncs, and the config hash above is what rolls the pod onto them.
+- An unset `OTEL_EXPORTER_OTLP_ENDPOINT` leaves the SDK off (the kill switch above); Terraform carries all four secret keys before this revision syncs, and the config hash above is what rolls the pod onto them.
 
 ## Alerts
 
 The kit in `observability/grafana` is the only writer: `bootstrap.py` renders the folder, the rule group and the dashboard from `rules/` and `dashboards/`, and writes the rules without `disable_provenance`, so Grafana marks them provisioned and locks them against UI edits. Changing a rule means editing the JSON and rerunning.
 
-- The rules count 5xx, liveness and the two latency lines off the OTLP metrics, read the logs for tracebacks, browser errors, swallowed model failures and the voice/Clerk/PayMongo dependency failures, and cover saturation: container memory against its limit, an OOM kill, disk free, node anonymous memory against capacity.
-- `noDataState` is `OK` on all of them: an app with no traffic genuinely has no 5xx, no model calls and no tracebacks, so silence is never read as failure.
+- The rules count 5xx, liveness and the two latency lines off the OTLP metrics, read the logs for backend errors, browser errors, swallowed model failures and the voice/Clerk/PayMongo dependency failures, and cover saturation: container memory against its limit, an OOM kill, disk free, node anonymous memory against capacity.
+- `noDataState` is `OK` on all of them: an app with no traffic genuinely has no 5xx, no model calls and no backend errors, so silence is never read as failure.
 - The counters cannot see a dead export. The liveness rule is what can, because `target_info` is the only backend series that exists with zero traffic, and a backend that stops pushing would otherwise leave every rule quiet.
 - Both latency rules exclude the model and voice routes on purpose, since that duration belongs to the provider, and both count requests past a line instead of taking a percentile: at this volume a p95 is one slow minute, not a distribution.
 - Pool wait and query time are separate instruments, so "waiting for Neon" and "the database is slow" never read the same.

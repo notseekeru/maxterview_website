@@ -103,7 +103,7 @@ curl -sS -X POST localhost:8000/api/billing/webhook/simulate -H 'Content-Type: a
 
 A subscription event only lands when the owner can be resolved, so seed the row first
 (`INSERT INTO subscriptions (owner_id, provider_customer_id) VALUES ('dev-user','cus_demo')`) — that
-is exactly the state `start_subscription` leaves behind before the redirect.
+is exactly the state `startSubscription` leaves behind before the redirect.
 
 To exercise the **real** HMAC path (`Paymongo-Signature`, not the simulate shortcut):
 

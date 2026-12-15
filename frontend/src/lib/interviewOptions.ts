@@ -84,7 +84,7 @@ export const DEPTHS: { value: Depth; label: string; minutes: number }[] = [
     { value: "full", label: "Full loop", minutes: 60 },
 ];
 
-// The form previews the plan before a run exists, so it mirrors backend app/dials.PLAN_COUNTS. Every
+// The form previews the plan before a run exists, so it mirrors backend/src/lib/dials.ts PLAN_COUNTS. Every
 // competency and technical question owns a follow-up turn, hence twice the question count.
 const PLAN_COUNTS: Record<Depth, { rapport: number; background: number; competency: number; technical: number }> = {
     screen: { rapport: 1, background: 1, competency: 2, technical: 2 },

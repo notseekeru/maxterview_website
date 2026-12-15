@@ -27,8 +27,8 @@ export function isQuotaError(e: unknown): boolean {
     return (e as AxiosError)?.response?.status === 402;
 }
 
-// FastAPI's `detail` is written for this UI, so prefer it over a generic message. A 422 is the
-// exception: pydantic sends a LIST of field errors, which a string-only read drops into the fallback.
+// The backend's `detail` is written for this UI, so prefer it over a generic message. A 422 is the
+// exception: validation sends a LIST of field errors, which a string-only read drops into the fallback.
 export function apiDetail(e: unknown, fallback: string | null = null): string | null {
     const d = (e as AxiosError<{ detail?: string | { loc?: (string | number)[]; msg?: string }[] }>)?.response?.data?.detail;
     if (typeof d === "string" && d) return d;
@@ -58,12 +58,12 @@ export interface Interview extends InterviewDials {
     certainty?: number | null;
     resume_id?: string | null;
     archived_at?: string | null;
-    // The arc this run follows, one entry per interviewer turn. Backend app/dials.py owns it.
+    // The arc this run follows, one entry per interviewer turn. Backend src/lib/dials.ts owns it.
     plan: string[];
 }
 
-// Dials, mirroring backend app/models.Dials. Depth picks which of the structured interview arcs the run
-// follows; the arc itself lives in backend app/llm.py.
+// Dials, mirroring backend src/lib/models.ts. Depth picks which of the structured interview arcs the run
+// follows; the arc itself lives in backend src/lib/dials.ts.
 export type CompanySize = "any" | "1-10" | "11-50" | "51-200" | "201-1k" | "1k-5k" | "5k+";
 export type Cynicism = "kind" | "neutral" | "skeptical";
 export type Depth = "screen" | "standard" | "full";
@@ -559,7 +559,7 @@ export async function synthesizeSpeech(text: string, signal?: AbortSignal): Prom
 export async function transcribeAudio(clip: Blob): Promise<VoiceTranscript> {
     const form = new FormData();
     // The field name is the backend's parameter name; the filename is cosmetic, since the container is
-    // sniffed from the bytes rather than trusted (app/voice.py).
+    // sniffed from the bytes rather than trusted (backend/src/services/voice.ts).
     form.append("file", clip, `take.${clip.type.includes("mp4") ? "m4a" : clip.type.includes("ogg") ? "ogg" : "webm"}`);
     const { data } = await api.post<VoiceTranscript>("/voice/stt", form);
     return data;

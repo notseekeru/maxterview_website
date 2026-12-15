@@ -46,7 +46,7 @@ Decisions: owner-scoping is a hard rule.
 - **Consumption is NOT in the JWT**: the daily global turn counter is read from `turn_usage`,
   server-side per `(owner_id, UTC day)`.
 
-## 2. Enforcement (`billing.ts` + `app.ts`)
+## 2. Enforcement (`billing.ts` + `routes/chat.ts`, `routes/resumes.ts`)
 
 - **No per-interview or daily-interview cap**: `POST /interviews` is a plain INSERT.
 - **Daily global chat-turn cap, one credit per MODEL turn**: `POST /interviews/{id}/chat/opening`
@@ -73,7 +73,7 @@ the mode is a payment rail, not an entitlement model. Paths below are relative t
 prefix (`curl localhost:8000/api/billing/checkout`).
 
 - **`POST /billing/checkout`** — **mode-blind**: `paymongo.startCheckout` dispatches on `BILLING_MODE`.
-  The customer's email comes from `auth.user_email`: the JWT claim if the instance puts one there,
+  The customer's email comes from `auth.userEmail`: the JWT claim if the instance puts one there,
   otherwise Clerk's Backend API (`CLERK_SECRET_KEY`). Clerk's default session token carries **no**
   `email` claim, so without the lookup every checkout is a **409** before any provider call.
   - **`period` (default, launch)** — creates a Customer (PayMongo now **requires `default_device`**;
@@ -101,7 +101,7 @@ prefix (`curl localhost:8000/api/billing/checkout`).
   user un-entitled, so the window must be tunable without a code change.
 - **`POST /billing/webhook/simulate`** — **dev/test only** (404s in prod). PayMongo has no CLI, and
   requiring a tunnel for local webhooks is friction we skip.
-- **Rate limiting:** `/billing/webhook` is exempt (`ratelimit.ts`) — a retry storm from the
+- **Rate limiting:** `/billing/webhook` is exempt (`middleware/ratelimit.ts`) — a retry storm from the
   provider's IPs shares one client key, and a 429 there would silently drop entitlement.
 - **Env:** `PAYMONGO_SECRET_KEY`, `PAYMONGO_WEBHOOK_SECRET`, `FRONTEND_BASE_URL`, `BILLING_MODE`,
   `PREMIUM_PRICE_CENTAVOS`, `PREMIUM_PERIOD_DAYS`; `PAYMONGO_PLAN_ID` in subscription mode only

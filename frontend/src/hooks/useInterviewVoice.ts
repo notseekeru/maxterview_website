@@ -166,7 +166,7 @@ export function useRecorder(capability: VoiceCapability | null, onWords: (text: 
             try {
                 return (await transcribeAudio(clip)).text;
             } catch (e: unknown) {
-                // The server writes its refusals for the applicant (app/voice.py), and apiDetail
+                // The server writes its refusals for the applicant (backend/src/services/voice.ts), and apiDetail
                 // prefers them over anything generic we could say here.
                 throw new Error(apiDetail(e, "The words did not come back. Try again, or type your answer.") ?? "");
             }

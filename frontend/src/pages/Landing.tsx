@@ -88,7 +88,6 @@ const FAQ = [
     { q: "What happens when I run out of turns?", a: "The interview pauses. Nothing is deleted and your history stays readable. The allowance comes back on its own, or you can upgrade for more turns." },
     { q: "Which roles and levels does it cover?", a: "Any role you can name, from intern to staff, across behavioral, technical and case rounds. Save a setup as a preset and replay it whenever you want." },
     { q: "Do you train on my answers?", a: "No. Your transcripts are stored so you can revisit them and are sent to the interview model only to generate your questions and feedback." },
-    { q: "Can I use my own model?", a: "Yes. Bring an OpenAI-compatible key (OpenAI, DeepSeek, OpenRouter, a local model) in settings and your turns run on your own account." },
 ];
 
 const SHELL = "mx-auto w-full max-w-[76rem] px-6 sm:px-8 lg:px-10";

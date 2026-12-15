@@ -1,8 +1,7 @@
 # Trivy ignore policy (v0.56+ / .trivyignore.yaml).
 # OS packages only: a CVE in the image's own /app/node_modules is not covered by this gate.
-# No open exceptions: add dated, reachability-justified ones here
-# when a real scan surfaces a finding. When `expired_at` passes the gate re-fails until the entry is
-# re-verified.
+# Dated, reachability-justified exceptions live here; when `expired_at` passes the gate re-fails
+# until the entry is re-verified.
 
 vulnerabilities:
   - id: CVE-2025-6020

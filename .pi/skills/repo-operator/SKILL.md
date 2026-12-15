@@ -25,7 +25,7 @@ via one SSH hop that asks first; see below.
   - Makefile conveniences: `make up`, `down`, `logs`, `psql`, `shell`, `exec`, `migrate`.
   - Host ports: backend `8000`, frontend `5173`, postgres `5432`.
 - Config lives in three git-ignored `.env` files, one per consumer: root (POSTGRES*\*, ports, APP_ENV,
-  plus the two MCP tokens `.envrc` exports to the shell), `backend/.env` (runtime config),
+  plus the MCP tokens `.envrc` exports to the shell), `backend/.env` (runtime config),
   `frontend/.env` (`VITE*\*`). `make env-sync-dev`fills the credential lines in the first two from
 Infisical's dev env at`/consumers/maxterview`, inside a marked block at the end of each file; it is
   the only target that needs the network.
@@ -49,10 +49,12 @@ Infisical's dev env at`/consumers/maxterview`, inside a marked block at the end 
 - **No Clerk key enabled ⇒ the frontend falls into "no-Clerk dev mode"** (`clerkEnabled=false`),
   which lets you drive the whole auth-gated UI against the backend's `DEV_USER`. This is the fastest
   way to reproduce most UI/behaviour issues WITHOUT any Clerk/PayMongo credentials.
-- **Backend surfaces** (all under the app's `/api` prefix): `/api/health`, `/api/interviews`, `/api/interviews/{id}` (+`/start`,`/finish`,`/archive`,
-  `/chat`, `/feedback`, `/feedback/generate`), `/api/billing/usage`,
-  `/api/billing/checkout`, `/api/billing/cancel`, `/api/billing/webhook`, `/api/billing/webhook/simulate`,
-  `/api/interviews/{id}/chat/send` (SSE).
+- **Backend surfaces** (all under the app's `/api` prefix): `/api/health`, `/api/client-errors`,
+  `/api/interviews`, `/api/interviews/{id}` (+`/start`, `/finish`, `/archive`, `/chat`, `/chat/opening`,
+  `/chat/send` (SSE), `/feedback`, `/feedback/generate`, `/offer`), `/api/resumes` (+`/extract`, `/review`,
+  `/review/rewrite`), `/api/templates`, `/api/voice` (+`/tts`, `/stt`), `/api/stats/dashboard`,
+  `/api/stats/analytics`, `/api/billing/usage`, `/api/billing/checkout`, `/api/billing/cancel`,
+  `/api/billing/webhook`, `/api/billing/webhook/simulate`.
 - **Auth**: JWT verified against Clerk JWKS when `CLERK_ENABLED=true`; `__session` cookie primary,
   `Authorization: Bearer` accepted. When `CLERK_ENABLED=false` (dev/test only) a fixed `DEV_USER`.
 - **Billing model (MONETIZATION.md)**: free/premium tiers from daily GLOBAL per-owner chat-turn caps;
@@ -128,10 +130,10 @@ var is missing, never its value.
 
 Skill-specific notes the README does not carry:
 
-- `CLERK_SECRET_KEY` drives the `clerk` Backend-API CLI + `clerk-mint.sh`. **The backend itself never
-  reads it** — JWT verification is public-JWKS only.
-- The clerk CLI runs as `docker exec maxterview_frontend_dev sh -c 'npx clerk …'` (the nix flake has
-  `nodejs`; NixOS cannot run the npm-global `clerk` binary).
+- `CLERK_SECRET_KEY` drives the `clerk` Backend-API CLI + `clerk-mint.sh`; the backend also uses it for
+  the Clerk API email lookup at checkout (`auth.userEmail`). JWT verification is public-JWKS only.
+- The clerk CLI runs as `docker exec maxterview_frontend_dev sh -c 'npx clerk …'`; the host has no
+  node/npm, so run it through the frontend container.
 - PayMongo has **no CLI and no webhook listener** — deliver events with `webhook-driver.sh` (signed)
   or `--simulate`.
 - Unset `PAYMONGO_SECRET_KEY` → `/billing/checkout` 503s (`/billing/cancel` still works; period mode

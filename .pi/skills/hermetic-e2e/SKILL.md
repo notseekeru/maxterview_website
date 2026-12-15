@@ -68,7 +68,7 @@ const res = await tools.mcp__playwright__browser_evaluate({
 
 ## Journey selectors
 
-Routes (`react-router-dom`): Landing `/`, app `/dashboard`, chat `/interviews/:id`.
+Routes (`TanStack Router`): Landing `/`, app `/dashboard`, chat `/interviews/:id`.
 
 1. Landing: click the **"Start free"** link (an `<a>` to `/sign-up`; with Clerk off that route
    redirects to `/dashboard`).

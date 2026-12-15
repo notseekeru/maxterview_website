@@ -84,11 +84,7 @@ spec:
           args:
             - |
               set -eu
-              if [ -x /app/.venv/bin/yoyo ]; then
-                exec /app/.venv/bin/yoyo apply --no-config-file --batch --database "$DSN" /app/migrations
-              else
-                exec node /app/dist/scripts/migrate.js apply --database "$DSN"
-              fi
+              exec node /app/dist/scripts/migrate.js apply --database "$DSN"
 EOF
 }
 

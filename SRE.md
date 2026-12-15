@@ -104,13 +104,13 @@ This type of deployment is not what you should do especially if you have users o
 
 | Layer           | What                                                               |
 | --------------- | ------------------------------------------------------------------ |
-| Runtime         | Python 3.14-slim, FastAPI                                          |
-| uvicorn workers | 1, the Dockerfile passes no `--workers`                            |
-| Data            | asyncpg against Postgres, yoyo for migrations                      |
-| Logging         | structlog, one JSON access line per request                        |
+| Runtime         | Node 24-slim, Hono                                                 |
+| Process model   | one node process, no worker cluster                                |
+| Data            | postgres.js against Postgres, yoyo-compatible migrations            |
+| Logging         | pino, one JSON access line per request                             |
 | Telemetry       | OpenTelemetry SDK, OTLP over HTTP to the in-cluster collector      |
-| Rate limiting   | limits, in-process memory storage, no redis for now                |
-| Frontend        | React 19, Vite, TypeScript, Tailwind, Clerk React, axios, recharts |
+| Rate limiting   | in-process middleware, no redis for now                            |
+| Frontend        | React 19, Vite, TypeScript, Tailwind, Clerk React, axios, recharts, TanStack Router + Query |
 
 ### The experiment
 
@@ -147,7 +147,7 @@ For routing k6 to my app, I used Tailscale to connect them. For anyone who doesn
 
 I want to walk through one virtual user, because otherwise I keep saying "it makes twenty-eight requests" and "the pool is the wall", and neither is obvious from the outside.
 
-A virtual user is one person doing one whole interview, plus everything else a signed-in person can reach. The bytes arrive over Tailscale at the NodePort on 30090. No Nginx, no Cloudflare, no tunnel: the request lands on the pod's socket directly. The app is one Uvicorn process, so every other virtual user's request is interleaved in the same event loop while this one waits.
+A virtual user is one person doing one whole interview, plus everything else a signed-in person can reach. The bytes arrive over Tailscale at the NodePort on 30090. No Nginx, no Cloudflare, no tunnel: the request lands on the pod's socket directly. The app is one Node process, so every other virtual user's request is interleaved in the same event loop while this one waits.
 
 It starts with a create. POST /api/interviews with a role, a topic, a level and the dials. Nothing is authenticated in the perf window, so there is no token to verify and no Clerk round trip. The identity is a fixed subject that every virtual user shares. The handler inserts one row and hands back the interview, its id, and the arc it will follow, nineteen questions for a standard run.
 
@@ -189,7 +189,7 @@ now Redis stays out, not because I'm avoiding it but because solely kit is a dif
 
 ## Between levels
 
-So for my testing sweep is relatively simple, first is to warm the database, climb the ladder, bracket the failure, binary search, confirm, and record the data for estimated max vus with consideration of recorded throughput. The sweep is also automated end to end, so there are no human gaps between levels. That matters here because if I leave the app idle long enough, the asyncpg pool closes its idle connections and Neon returns to scale-to-zero, and the next level pays the warming our database again before any number is taken and that only makes it worse for us.
+So for my testing sweep is relatively simple, first is to warm the database, climb the ladder, bracket the failure, binary search, confirm, and record the data for estimated max vus with consideration of recorded throughput. The sweep is also automated end to end, so there are no human gaps between levels. That matters here because if I leave the app idle long enough, the connection pool closes its idle connections and Neon returns to scale-to-zero, and the next level pays the warming our database again before any number is taken and that only makes it worse for us.
 
 So in alot more detailed.
 
@@ -197,7 +197,7 @@ The sweep opens with a 10 VU smoke on the same workload, with a 10 second window
 
 We warm the database. The first requests pay pool creation and a fresh TLS handshake, and Neon scale-to-zero warms up.
 
-Then every level is a 30 second ramp to the target VUs and a 60 second hold at them, then a 3 minute measurement window. Only this window counts and gated. After it, a 60 second gap separates this level from the next: 15 seconds of silence, up to 30 seconds of cleanup, 15 seconds of silence again. so in total 60 seconds that stays well inside asyncpg's idle close and Neon's scale-to-zero, so the gap costs neither the pool nor the wake of our cloud database.
+Then every level is a 30 second ramp to the target VUs and a 60 second hold at them, then a 3 minute measurement window. Only this window counts and gated. After it, a 60 second gap separates this level from the next: 15 seconds of silence, up to 30 seconds of cleanup, 15 seconds of silence again. so in total 60 seconds that stays well inside the pool's idle close and Neon's scale-to-zero, so the gap costs neither the pool nor the wake of our cloud database.
 
 The cleanup deletes the k6 identity's rows, so every run starts from the same empty account and each level gets equal footing. That deletion runs for 30 seconds, more than enough time to delete all the data relevant to our account.
 

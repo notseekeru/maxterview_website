@@ -65,7 +65,7 @@ export const Dials = z.object({
     cynicism: Cynicism.default("neutral"),
     brutally_honest: z.boolean().default(false),
     human_mode: z.boolean().default(true),
-    // Every answer judged as given; a FAIL_CLASSES rating ends the run on the spot. See main.send_turn.
+    // Every answer judged as given; a FAIL_CLASSES rating ends the run on the spot. See routes/chat.ts.
     hardcore: z.boolean().default(false),
     depth: Depth.default("standard"),
 });
@@ -259,7 +259,7 @@ export const Feedback = z.object({
     // Carried from the interview row so the review can shout about a hardcore failure without re-deriving it.
     failed_turn: Int.nullable().default(null),
     failed_class: MoveClass.nullable().default(null),
-    // Rebuilds already charged to this run; the tier's allowance is app/billing.py::redo_limit.
+    // Rebuilds already charged to this run; the tier's allowance is services/billing.ts::redoLimit.
     redos: Int.default(0),
     created_at: DateTime,
     grade: Grade.nullable(),
@@ -383,7 +383,7 @@ export const Offer = z.object({
     signing_bonus: Int,
     equity: Int,
     performance: Int,
-    // Slug and label come from app/offer.py tier(); the frontend owns only the tone.
+    // Slug and label come from services/offer.ts tier(); the frontend owns only the tone.
     tier: z.string(),
     tier_label: z.string(),
     benefits: z.array(OfferBenefit).default([]),

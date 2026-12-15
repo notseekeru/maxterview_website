@@ -29,11 +29,11 @@
       "groupName": "GitHub Actions dependencies",
       "separateMajorMinor": false,
       "pinDigests": true,
-      "description": "Bump all action refs (checkout@v6 etc.) in one PR."
+      "description": "Bump all action refs in one PR."
     },
     {
       "matchManagers": ["npm"],
-      "groupName": "frontend npm dependencies"
+      "groupName": "npm dependencies"
     },
     {
       "matchManagers": ["dockerfile"],

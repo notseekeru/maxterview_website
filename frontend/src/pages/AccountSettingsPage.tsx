@@ -33,21 +33,19 @@ export function AccountSettingsPage() {
                         <TurnsMeter usage={usage} />
                     </CardContent>
                 )}
-                <CardFooter className="flex flex-row flex-wrap items-center gap-3">
-                    {usage?.tier !== "premium" && usage?.tier !== "dev" && (
-                        <Button asChild size="sm">
-                            <Link to="/settings/billing">Upgrade to Pro</Link>
-                        </Button>
-                    )}
-                    {usage?.tier === "premium" && (
-                        <Button asChild variant="outline" size="sm">
-                            <Link to="/settings/billing">Manage billing</Link>
-                        </Button>
-                    )}
-                    <Button asChild variant="ghost" size="sm">
-                        <Link to="/settings/system">Bring your own key</Link>
-                    </Button>
-                </CardFooter>
+                {usage && usage.tier !== "dev" && (
+                    <CardFooter className="flex flex-row flex-wrap items-center gap-3">
+                        {usage.tier === "premium" ? (
+                            <Button asChild variant="outline" size="sm">
+                                <Link to="/settings/billing">Manage billing</Link>
+                            </Button>
+                        ) : (
+                            <Button asChild size="sm">
+                                <Link to="/settings/billing">Upgrade to Pro</Link>
+                            </Button>
+                        )}
+                    </CardFooter>
+                )}
             </Card>
 
             {/* Profile: the name, the mail and the session are Clerk's; no backend row drives them. */}

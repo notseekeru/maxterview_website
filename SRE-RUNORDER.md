@@ -140,7 +140,7 @@ python3 sweep.py --cleanup-only
 `phase=floor` row carries no database columns, by design.
 
 In Grafana, `maxterview-logs` from `measure_start` for `measure_s`: read server numbers as `increase`
-over that window (`SRE.md`, What is the bottleneck now). `db_pool_wait` against `db_query` says whether Neon's
+over that window (`SRE.md`, What is the bottleneck now). Pool wait (`db_pool_wait_duration_seconds`) against query time (`db_query_duration_seconds`) says whether Neon's
 queue or the SQL ran out first, and container memory against its limit says whether the pod did. That is
 the "which resource runs out first" half of the question.
 

@@ -11,7 +11,7 @@
 #   --session=<sess_id>    reuse an existing session
 #   --teardown --user=<id> --admin-destroy   delete the user
 #
-# Reads (never prints values): CLERK_SECRET_KEY, CLERK_FRONTEND_API, CLERK_TESTING_TOKEN_TEMPLATE.
+# Reads (never prints values): CLERK_SECRET_KEY, CLERK_TESTING_TOKEN_TEMPLATE.
 # Outputs machine-ish lines starting with an unchanging prefix plus the token payload. The model
 # uses the token to clear `__session` for the app origin / drive Playwright. Never logs the secret.
 set -euo pipefail

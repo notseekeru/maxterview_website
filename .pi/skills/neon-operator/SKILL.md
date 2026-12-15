@@ -27,7 +27,7 @@ prod backend writes. There is no cluster access from this workspace; this is the
 
 ## Schema source of truth
 
-`backend/migrations/*.sql`. Prod tables worth knowing by name: `interviews`, `messages`
+`backend/migrations/*.sql`. Prod tables worth knowing by name: `interviews`, `chat_turns`
 (transcript), `feedback` (scores, verdict, tips), `subscriptions`, `turn_usage`,
 `offers`, `resumes`, `interview_templates`, `template_seeds`.
 

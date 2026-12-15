@@ -1,4 +1,4 @@
-// Display half of the rubric: axis grouping, labels, radar ticks. backend app/llm.py owns the rubric,
+// Display half of the rubric: axis grouping, labels, radar ticks. backend/src/services/llm.ts owns the rubric,
 // and nothing here decides a score.
 
 const AXES = [

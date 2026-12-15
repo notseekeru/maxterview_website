@@ -157,7 +157,7 @@
       "for": "5m",
       "keep_firing_for": "0s",
       "annotations": {
-        "description": "The app has pushed no metric sample for 5 minutes: absent(target_info) is 1 once the series is gone, and NoData (healthy, which is why noDataState is OK) while it is there. target_info and the app's heartbeat gauge are the only backend series that exist with zero traffic, so they are the liveness markers this stack has. Every metric rule otherwise reads a counter that only appears on activity, and every log rule is noDataState=OK, so without this rule a dead OTLP export and an idle app look identical. Fires roughly 10 minutes after the last sample: 5 for Prometheus staleness plus 5 of `for`.",
+        "description": "The app has pushed no metric sample for 5 minutes: absent(target_info) is 1 once the series is gone, and NoData (healthy, which is why noDataState is OK) while it is there. target_info is the only backend series that exists with zero traffic, so it is the liveness marker this stack has. Every metric rule otherwise reads a counter that only appears on activity, and every log rule is noDataState=OK, so without this rule a dead OTLP export and an idle app look identical. Fires roughly 10 minutes after the last sample: 5 for Prometheus staleness plus 5 of `for`.",
         "summary": "{{PROJECT}}: app not reporting"
       },
       "labels": {
@@ -319,7 +319,7 @@
       "for": "5m",
       "keep_firing_for": "0s",
       "annotations": {
-        "description": "An app-owned request took more than 5 seconds, in the last hour, above 0.5 (one request). The four routes excluded here have their duration set by something else: chat/send and chat/opening by how long the model writes, feedback/generate by four model calls in a row, and the voice routes by the transcription and speech providers. Those are measured and never alerted on, because the number is the provider's and no threshold on it is yours to act on. What is left is the request path this repo owns: its own code and the database behind it. p95 across just those routes is 1.77s, nearly all of it the wait for a Neon connection, so 5 seconds is a fault and not a cold start.",
+        "description": "An app-owned request took more than 5 seconds, in the last hour, above 0.5 (one request). The routes excluded here have their duration set by something else: chat/send and chat/opening by how long the model writes, feedback/generate by the model chain in a row, and the voice routes by the transcription and speech providers. Those are measured and never alerted on, because the number is the provider's and no threshold on it is yours to act on. What is left is the request path this repo owns: its own code and the database behind it. p95 across just those routes is 1.77s, nearly all of it the wait for a Neon connection, so 5 seconds is a fault and not a cold start.",
         "summary": "{{PROJECT}}: app routes slow"
       },
       "labels": {
@@ -397,7 +397,7 @@
       "for": "2m",
       "keep_firing_for": "0s",
       "annotations": {
-        "description": "Fires above 3 on error-level lines that are not a model failure: sum(count_over_time({app=\"{{APP}}\"} | json | level=\"error\" | event!~\"llm[.]\" [10m])). What is left there is uvicorn's unhandled tracebacks; the model failures that also log at error level belong to {{PROJECT}}: model failures, so excluding them keeps one failure out of two rules.",
+        "description": "Fires above 3 on error-level lines that are not a model failure: sum(count_over_time({app=\"{{APP}}\"} | json | level=\"error\" | event!~\"llm[.]\" [10m])). What is left is error-level lines outside the model calls; the model failures that also log at error level belong to {{PROJECT}}: model failures, so excluding them keeps one failure out of two rules.",
         "summary": "{{PROJECT}}: backend tracebacks"
       },
       "labels": {
@@ -631,7 +631,7 @@
       "for": "5m",
       "keep_firing_for": "0s",
       "annotations": {
-        "description": "The model failures that cost a user their chat turn, their feedback, their grade or a resume review, over 30 minutes: a chat turn that died mid-stream, judge, grader, formatter, moves, review and review_rewrite unavailable, transport errors, unparseable JSON, a response that did not match the schema, empty output, and a decision or move set that drifted from the transcript. Left out on purpose: no_material and empty_transcript are what a candidate hears when there was nothing to grade, and stub_deterministic is stub mode. Fires above 1 event. Read from the log lines and not from llm_outcome=\"error\": only the line names the stage that failed, and it counts a retried call once where the metric counted it twice.",
+        "description": "The model failures that cost a user their chat turn, their feedback, their grade or a resume review, over 30 minutes: a chat turn that died mid-stream, judge, grader, formatter, moves, review and review_rewrite unavailable, transport errors, unparseable JSON, a response that did not match the schema, empty output, and a decision or move set that drifted from the transcript. Left out on purpose: no_material and empty_transcript are what a candidate hears when there was nothing to grade, and stub_deterministic is stub mode. Fires above 1 event. Read from the log lines: only the line names the stage that failed, and a retried call counts once.",
         "summary": "{{PROJECT}}: model failures"
       },
       "labels": {

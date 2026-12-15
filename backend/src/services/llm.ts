@@ -424,7 +424,7 @@ export function graderPrompt(dials: Dials | null = null, resume = "", level = "a
     return resume !== "" ? prompt + GRADER_RESUME_PROMPT.replace("{text}", () => injectableResume(resume)) : prompt;
 }
 
-// The bar each band is screened against, cheapest first. app/review.py owns the ladder; this owns what each
+// The bar each band is screened against, cheapest first. services/review.ts owns the ladder; this owns what each
 // rung on it means, and BANDS_PROSE is generated so a rung cannot arrive without a bar.
 export const REVIEW_BANDS: Record<string, string> = {
     intern: "coursework and a project they built themselves: the first evidence that they finish what they start",
