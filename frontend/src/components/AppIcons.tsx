@@ -36,5 +36,5 @@ type IconProps = ComponentProps<LucideIcon> & { name: IconName };
 
 export function Icon({ name, ...rest }: IconProps) {
     const Cmp = MAP[name];
-    return <Cmp className={rest.className ?? "h-4 w-4"} aria-hidden="true" {...rest} />;
+    return <Cmp {...rest} className={rest.className ?? "h-4 w-4"} aria-hidden="true" />;
 }

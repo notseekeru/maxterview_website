@@ -1,6 +1,7 @@
 import { LABEL } from "@/components/PagePrimitives";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import type { Decision, Feedback, Message, Offer } from "@/lib/api";
 import { ALL_DIMS, dimLabel, groupDims } from "@/lib/dimensions";
 import { MOVE_CLASSES } from "@/lib/moveClasses";
@@ -29,6 +30,7 @@ export function FeedbackView({ feedback, messages = [], offer, onRedo, redoing, 
                 {onRedo && (
                     <div className="flex flex-col items-end gap-1">
                         <Button variant="outline" size="sm" onClick={onRedo} disabled={redoing}>
+                            {redoing && <Spinner label="Reviewing" className="size-3.5" />}
                             {redoing ? "Reviewing…" : "Redo review"}
                         </Button>
                         {/* The server's own refusal (allowance spent, model down) states itself here,

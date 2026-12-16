@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { CreateInterviewForm } from "@/components/CreateInterviewForm";
 import { InterviewList } from "@/components/InterviewList";
@@ -9,10 +8,9 @@ import { useInterviews } from "@/hooks/useInterviewData";
 import { archiveInterview, deleteInterview, regenerateFeedback, unarchiveInterview } from "@/lib/api";
 import { queryKeys } from "@/lib/queries";
 
-export function InterviewsPage() {
+export function InterviewsPage({ view, onViewChange }: { view: "active" | "archived"; onViewChange: (view: "active" | "archived") => void }) {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const [view, setView] = useState<"active" | "archived">("active");
     const { interviews, loading, error, refresh, hasMore, loadMore } = useInterviews(view === "archived");
 
     async function refreshRunLists() {
@@ -44,20 +42,7 @@ export function InterviewsPage() {
                 <CreateInterviewForm onCreated={(id) => void navigate({ to: "/interviews/$id", params: { id } })} />
             </section>
 
-            <InterviewList
-                interviews={interviews}
-                loading={loading}
-                error={error}
-                view={view}
-                onViewChange={setView}
-                hasMore={hasMore}
-                onLoadMore={() => void loadMore()}
-                onRefresh={() => void refresh()}
-                onOpen={(id) => void navigate({ to: "/interviews/$id", params: { id } })}
-                onDelete={onDelete}
-                onArchive={onArchive}
-                onRescore={onRescore}
-            />
+            <InterviewList interviews={interviews} loading={loading} error={error} view={view} onViewChange={onViewChange} hasMore={hasMore} onLoadMore={() => void loadMore()} onRefresh={() => void refresh()} onDelete={onDelete} onArchive={onArchive} onRescore={onRescore} />
         </Page>
     );
 }

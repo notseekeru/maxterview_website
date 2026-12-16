@@ -9,6 +9,13 @@ import type { OfferBenefitStat, OfferGroup, OffersAnalytics } from "@/lib/api";
 import { baseDelta, compactMoney, deltaTone, money, signedMoney, tierFill } from "@/lib/offers";
 import { cn } from "@/lib/utils";
 
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "2-digit", year: "2-digit", timeZone: "UTC" });
+
+const monthLabel = (month: string) => {
+    const date = new Date(`${month}-01T00:00:00Z`);
+    return Number.isNaN(date.getTime()) ? month : MONTH_FORMAT.format(date);
+};
+
 export function OffersSection({ board }: { board: OffersAnalytics }) {
     if (board.offers.length === 0) {
         return (
@@ -47,7 +54,7 @@ function OfferTiles({ board }: { board: OffersAnalytics }) {
                     delta && (
                         <span className={cn("font-mono text-xs tabular-nums", deltaTone(delta.amount))}>
                             {signedMoney(delta.amount)}
-                            <span className="text-muted-foreground"> vs {delta.month.slice(2).replace("-", "/")}</span>
+                            <span className="text-muted-foreground"> vs {monthLabel(delta.month)}</span>
                         </span>
                     )
                 }
@@ -63,12 +70,12 @@ function OfferTiles({ board }: { board: OffersAnalytics }) {
 const TREND_CONFIG: ChartConfig = { base: { label: "Mean base", color: "var(--chart-1)" } };
 
 function OfferTrend({ board }: { board: OffersAnalytics }) {
-    const points = board.activity.map((p) => ({ label: p.month.slice(2).replace("-", "/"), base: p.avg_base, offers: p.offers }));
+    const points = board.activity.map((p) => ({ label: monthLabel(p.month), base: p.avg_base, offers: p.offers }));
 
     return (
         <Panel title="Offer trend" className="h-80">
-            <ChartContainer defer config={TREND_CONFIG} className="h-60 w-full">
-                <LineChart data={points} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
+            <ChartContainer defer config={TREND_CONFIG} className="h-60 w-full" role="group" aria-label="Offer trend: mean base salary by month">
+                <LineChart data={points} accessibilityLayer margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
                     <CartesianGrid vertical={false} strokeDasharray="3 3" />
                     <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
                     <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={compactMoney} domain={["dataMin - 20000", "dataMax + 10000"]} />
@@ -85,8 +92,8 @@ const BAND_CONFIG: ChartConfig = { avg_performance: { label: "Up the band", colo
 function BandPosition({ groups }: { groups: OfferGroup[] }) {
     return (
         <Panel title="How far up the band" className="h-80">
-            <ChartContainer defer config={BAND_CONFIG} className="h-full w-full">
-                <BarChart data={groups} layout="vertical" margin={{ left: 4, right: 16, top: 8, bottom: 0 }}>
+            <ChartContainer defer config={BAND_CONFIG} className="h-full w-full" role="group" aria-label="How far up the band: average performance by tier">
+                <BarChart data={groups} accessibilityLayer layout="vertical" margin={{ left: 4, right: 16, top: 8, bottom: 0 }}>
                     <CartesianGrid horizontal={false} strokeDasharray="3 3" />
                     <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} unit="%" />
                     <YAxis type="category" dataKey="label" width={116} tickLine={false} axisLine={false} />
@@ -123,7 +130,7 @@ function ByLevel({ groups }: { groups: OfferGroup[] }) {
                     <div key={g.key} className="space-y-1">
                         <div className="flex items-baseline justify-between gap-3 text-sm">
                             <span>{g.label}</span>
-                            <span className="shrink-0 text-xs text-muted-foreground">
+                            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                                 {money(g.avg_base)} avg · {money(g.low_base)} to {money(g.high_base)}
                             </span>
                         </div>
@@ -143,7 +150,7 @@ function BenefitLadder({ benefits, offers }: { benefits: OfferBenefitStat[]; off
                     <div key={b.key} className="space-y-1">
                         <div className="flex items-baseline justify-between gap-3 text-sm">
                             <span className={b.offers === 0 ? "text-muted-foreground" : undefined}>{b.label}</span>
-                            <span className="shrink-0 text-xs text-muted-foreground">{b.offers === 0 ? "never granted" : `${b.offers} of ${offers} · ${b.rate}%`}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{b.offers === 0 ? "never granted" : `${b.offers} of ${offers} · ${b.rate}%`}</span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                             <div className="h-full rounded-full bg-[var(--chart-1)]" style={{ width: `${b.rate}%` }} />

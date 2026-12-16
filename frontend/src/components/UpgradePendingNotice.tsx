@@ -58,7 +58,7 @@ export function UpgradePendingNotice({ pending }: { pending: boolean }) {
 
     if (tier === "premium") {
         return (
-            <div className="flex items-center gap-3 rounded-md border border-dashed p-3 text-sm">
+            <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-md border border-dashed p-3 text-sm">
                 <Badge>Pro</Badge>
                 <span>Payment confirmed. Your plan is now Pro. Loading your dashboard…</span>
             </div>
@@ -68,10 +68,12 @@ export function UpgradePendingNotice({ pending }: { pending: boolean }) {
     const givenUp = attempts >= POLL_ATTEMPTS;
 
     return (
-        <div className="flex flex-col items-start gap-2 rounded-md border border-dashed p-3 text-sm">
+        <div aria-live="polite" className="flex flex-col items-start gap-2 rounded-md border border-dashed p-3 text-sm">
             <div className="flex items-center gap-2">
                 <Badge variant="outline">Payment pending</Badge>
-                <span className="font-medium">Waiting for PayMongo to confirm your payment…</span>
+                <span className="font-medium">
+                    Waiting for <span translate="no">PayMongo</span> to confirm your payment…
+                </span>
             </div>
             <p className="max-w-xl text-muted-foreground">
                 {givenUp

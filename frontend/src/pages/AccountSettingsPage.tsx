@@ -24,7 +24,9 @@ export function AccountSettingsPage() {
                 <CardHeader className="flex-row items-center justify-between space-y-0">
                     <div>
                         <CardTitle>Plan</CardTitle>
-                        <CardDescription className="mt-1">{planLine(usage, failed, loading, tierLabel)}</CardDescription>
+                        <CardDescription className="mt-1" aria-live="polite">
+                            {planLine(usage, failed, loading, tierLabel)}
+                        </CardDescription>
                     </div>
                     {usage && <Badge variant={usage.tier === "premium" ? "default" : "secondary"}>{tierLabel}</Badge>}
                 </CardHeader>
@@ -72,10 +74,16 @@ export function AccountSettingsPage() {
     );
 }
 
-function planLine(usage: Usage | null, failed: boolean, loading: boolean, tierLabel: string): string {
+function planLine(usage: Usage | null, failed: boolean, loading: boolean, tierLabel: string) {
     if (loading) return "Loading…";
     if (failed || !usage) return "Couldn’t load your plan. Refresh to retry.";
-    if (usage.tier === "dev") return "Dev mode: no Clerk key, so runs bill to the backend DEV_USER.";
+    if (usage.tier === "dev") {
+        return (
+            <>
+                Dev mode: no <span translate="no">Clerk</span> key, so runs bill to the backend <span translate="no">DEV_USER</span>.
+            </>
+        );
+    }
     return `You are on ${tierLabel}.`;
 }
 

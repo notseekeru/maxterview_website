@@ -72,10 +72,12 @@ export function useQrCheckout() {
     const modal = qr && (
         <Modal open={open} onClose={() => setOpen(false)} title="Scan to pay">
             {expired ? (
-                <p className="text-muted-foreground">This QR expired. Nothing was charged.</p>
+                <p role="status" aria-live="polite" className="text-muted-foreground">
+                    This QR expired. Nothing was charged.
+                </p>
             ) : (
                 <>
-                    <img src={qr?.image_url} alt="QR Ph code" className="mx-auto h-56 w-56" />
+                    <img src={qr?.image_url} alt="QR Ph code" width={224} height={224} translate="no" className="mx-auto h-56 w-56" />
                     <p className="text-xs text-muted-foreground">
                         Expires in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}. Waiting for your payment…
                     </p>

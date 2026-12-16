@@ -186,7 +186,7 @@ export function ResumeReviewView({
                                 );
                             })}
                         </div>
-                        <button type="button" onClick={() => setAll((value) => !value)} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                        <button type="button" aria-expanded={all} onClick={() => setAll((value) => !value)} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
                             {all ? "One level" : "All levels"}
                         </button>
                     </div>
@@ -206,7 +206,16 @@ export function ResumeReviewView({
                             <p className={LABEL}>Rewrites</p>
                             <ul className="divide-y rounded-xl border">
                                 {open.map((line) => (
-                                    <li key={line.source} className="space-y-0.5 px-3 py-1.5" onMouseEnter={() => onHover({ source: line.source, rewrite: line.rewrite })} onMouseLeave={() => onHover(null)}>
+                                    <li
+                                        key={line.source}
+                                        className="space-y-0.5 px-3 py-1.5"
+                                        onMouseEnter={() => onHover({ source: line.source, rewrite: line.rewrite })}
+                                        onMouseLeave={() => onHover(null)}
+                                        onFocus={() => onHover({ source: line.source, rewrite: line.rewrite })}
+                                        onBlur={(e) => {
+                                            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onHover(null);
+                                        }}
+                                    >
                                         <div className="flex items-start justify-between gap-2">
                                             <p className="min-w-0 text-xs leading-snug text-muted-foreground line-through">{line.source}</p>
                                             <div className="flex shrink-0 items-center">
@@ -236,13 +245,13 @@ export function ResumeReviewView({
                                     <span className="text-destructive">{tally.weak} weak</span>
                                     <span className="text-muted-foreground">{tally.safe} safe</span>
                                     <span className="text-emerald-600 dark:text-emerald-400">{tally.strong} strong</span>
-                                    <button type="button" onClick={() => setLinesOpen((value) => !value)} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                                    <button type="button" aria-expanded={linesOpen} aria-controls="review-bullets" onClick={() => setLinesOpen((value) => !value)} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
                                         {linesOpen ? "Hide" : "Show"}
                                     </button>
                                 </div>
                             </div>
                             {linesOpen && (
-                                <ul className="divide-y rounded-xl border">
+                                <ul id="review-bullets" className="divide-y rounded-xl border">
                                     {audits.map((line) => (
                                         <li key={`${line.call}:${line.text}`}>
                                             <button type="button" onClick={() => onFocusLine(line.text)} className="flex w-full items-start gap-2 px-3 py-1 text-left transition-colors hover:bg-accent">

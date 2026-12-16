@@ -1,9 +1,11 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { StateNote } from "@/components/ui/state";
 import type { Decision, Interview } from "@/lib/api";
 import { levelLabel } from "@/lib/interviewOptions";
@@ -21,7 +23,6 @@ interface Props {
     hasMore: boolean;
     onLoadMore: () => void;
     onRefresh: () => void;
-    onOpen: (id: string) => void;
     onDelete: (id: string) => Promise<void> | void;
     onArchive: (id: string, archived: boolean) => Promise<void> | void;
     onRescore: (id: string) => Promise<void> | void;
@@ -31,7 +32,7 @@ function formatDate(iso: string) {
     return new Date(iso).toLocaleString();
 }
 
-export function InterviewList({ interviews, loading, error, view, onViewChange, hasMore, onLoadMore, onRefresh, onOpen, onDelete, onArchive, onRescore }: Props) {
+export function InterviewList({ interviews, loading, error, view, onViewChange, hasMore, onLoadMore, onRefresh, onDelete, onArchive, onRescore }: Props) {
     const [infoRow, setInfoRow] = useState<Interview | null>(null);
     const [pendingDelete, setPendingDelete] = useState<Interview | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -128,11 +129,14 @@ export function InterviewList({ interviews, loading, error, view, onViewChange, 
                         <div className="flex shrink-0 items-center gap-2">
                             {typeof i.accuracy !== "number" && i.status === "completed" && (
                                 <Button size="sm" variant="outline" onClick={() => void handleRescore(i.id)} disabled={scoringId === i.id || archivingId === i.id}>
+                                    {scoringId === i.id && <Spinner label="Reviewing" className="size-3.5" />}
                                     {scoringId === i.id ? "Reviewing…" : "Retry review"}
                                 </Button>
                             )}
-                            <Button size="sm" variant="outline" onClick={() => onOpen(i.id)}>
-                                Open
+                            <Button size="sm" variant="outline" asChild>
+                                <Link to="/interviews/$id" params={{ id: i.id }}>
+                                    Open
+                                </Link>
                             </Button>
                             <RowMenu
                                 label={`Actions for ${i.role}`}

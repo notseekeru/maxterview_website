@@ -81,7 +81,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
                 : status === "ready"
                   ? "Type your answer, or press the microphone to speak"
                   : status === "streaming"
-                    ? "Waiting for the interviewer..."
+                    ? "Waiting for the interviewer…"
                     : "Starting…";
 
     const loadMessages = useCallback(async () => {
@@ -339,7 +339,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
     const live = caption(replyId.current, assistBuf);
 
     return (
-        <div className="flex h-dvh flex-col bg-background">
+        <div className="flex h-dvh flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
             <header className={cn("flex items-center gap-2 border-b bg-background px-2 py-2 sm:px-3", hardcoreBar)}>
                 <Button variant="ghost" size="icon" className="rounded-full" aria-label="Exit this interview" title="Exit to your dashboard" onClick={onExit}>
                     <Icon name="back" />
@@ -348,7 +348,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
                     <Icon name="chat" />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">Interviewer</p>
+                    <h1 className="truncate text-sm font-semibold">Interviewer</h1>
                     <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                         <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", hardcoreFailed ? "bg-destructive" : status === "streaming" ? "animate-pulse bg-foreground" : status === "completed" ? "bg-muted-foreground/40" : "bg-foreground/70")} />
                         {STATUS_LABELS[status]}
@@ -451,7 +451,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
                     {mic.recording && (
                         <p role="status" className="mb-1.5 flex items-center gap-1.5 px-2 text-xs text-muted-foreground">
                             <span aria-hidden className="h-1 w-16 overflow-hidden rounded-full bg-muted">
-                                <span className="block h-full rounded-full bg-destructive transition-[width] duration-100" style={{ width: `${Math.round(mic.level * 100)}%` }} />
+                                <span className="block h-full w-full origin-left rounded-full bg-destructive transition-transform duration-100" style={{ transform: `scaleX(${Math.min(1, Math.max(0, mic.level))})` }} />
                             </span>
                             Recording · {clock(mic.elapsed)} of {clock(MAX_TAKE_S)}
                         </p>
@@ -459,11 +459,19 @@ export function InterviewChat({ interviewId, onExit }: Props) {
                     {mic.transcribing && (
                         <p role="status" className="mb-1.5 flex items-center gap-1.5 px-2 text-xs text-muted-foreground">
                             <Spinner label="Transcribing your answer" className="size-3" />
-                            Transcribing what you said...
+                            Transcribing what you said…
                         </p>
                     )}
-                    {!mic.busy && mic.notice && <p className="mb-1.5 px-2 text-xs text-muted-foreground">{mic.notice}</p>}
-                    {!mic.busy && micProblem && <p className="mb-1.5 px-2 text-xs text-destructive">{micProblem}</p>}
+                    {!mic.busy && mic.notice && (
+                        <p role="status" className="mb-1.5 px-2 text-xs text-muted-foreground">
+                            {mic.notice}
+                        </p>
+                    )}
+                    {!mic.busy && micProblem && (
+                        <p role="alert" className="mb-1.5 px-2 text-xs text-destructive">
+                            {micProblem}
+                        </p>
+                    )}
                     <div className="flex items-end gap-1 rounded-3xl border bg-card p-1 pl-2 shadow-sm transition-shadow focus-within:border-ring focus-within:shadow-md">
                         <Textarea
                             ref={inputRef}

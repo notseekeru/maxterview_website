@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import type { TooltipValueType } from "recharts";
 import * as RechartsPrimitive from "recharts";
@@ -7,8 +5,6 @@ import * as RechartsPrimitive from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-// AI HERE: stock shadcn v4 chart, monochrome-light only. A dark theme
-// would add a `.dark` token entry to THEMES and a dark palette.
 const THEMES = { light: "", dark: ".dark" } as const;
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const;
@@ -16,7 +12,7 @@ type TooltipNameType = number | string;
 
 // Recharts' 1500ms default draw-in is most of what a mount costs in frames; 350ms still reads as a
 // draw. Per series, not on the chart root: the root does not reliably forward it.
-export const DRAW_MS = 350;
+export const DRAW_MS = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 350;
 
 // AI HERE: five recharts trees on /analytics, and several landing in one commit measured as a ~0.5s
 // main-thread block. Deferred charts queue at mount, released in DOM order one slot at a time.
@@ -144,7 +140,7 @@ function ChartContainer({
                     // Keep this container shape-neutral and full-width: `aspect-video` overrides explicit
                     // card heights, and a flex wrapper makes ResponsiveContainer measure a shrink-to-fit
                     // box. Callers size the height.
-                    "relative w-full min-w-0 text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+                    "relative w-full min-w-0 text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent",
                     className,
                 )}
                 {...props}

@@ -246,6 +246,8 @@
     }
     html {
         scroll-behavior: smooth;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: color-mix(in oklab, var(--foreground) 12%, transparent);
     }
     body {
         background-color: var(--background);

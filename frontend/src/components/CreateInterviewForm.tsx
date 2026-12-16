@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
+import { Spinner } from "@/components/ui/spinner";
 import { apiDetail, createInterview, createTemplate, type Depth, deleteTemplate, type InterviewDials, type InterviewTemplate, type TemplateInput, updateTemplate } from "@/lib/api";
 import { COMPANY_SIZES, CYNICISM, companySizeLabel, DEPTHS, DIAL_FIELDS, LEVELS, planBar, planSegments, planSummary, planTotals, ROLE_PRESETS } from "@/lib/interviewOptions";
 import { queryKeys, resumesQueryOptions, templatesQueryOptions } from "@/lib/queries";
@@ -178,7 +179,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
     }
 
     async function removeTemplate(t: InterviewTemplate) {
-        if (!confirm(`Delete preset "${t.name}"?`)) return;
+        if (!confirm(`Delete preset “${t.name}”?`)) return;
         try {
             await deleteTemplateMutation.mutateAsync(t.id);
             if (lastUsedId === t.id) remember(null);
@@ -214,8 +215,8 @@ export function CreateInterviewForm({ onCreated }: Props) {
             <form onSubmit={submit} className="relative">
                 <div className="space-y-7 px-5 py-6 sm:px-8 sm:py-8">
                     {templates && (
-                        <section className="space-y-2.5">
-                            <p className={LABEL}>Start from</p>
+                        <fieldset className="space-y-2.5">
+                            <legend className={LABEL}>Start from</legend>
                             <div className="flex flex-wrap items-center gap-1.5">
                                 {templates.map((t) => {
                                     const applied = t.id === lastUsedId && isApplied(t);
@@ -249,6 +250,9 @@ export function CreateInterviewForm({ onCreated }: Props) {
                                     <div className="flex items-center gap-1">
                                         <Input
                                             autoFocus
+                                            name="preset-name"
+                                            aria-label="Preset name"
+                                            autoComplete="off"
                                             value={templateName}
                                             onChange={(e) => setTemplateName(e.target.value)}
                                             onKeyDown={(e) => {
@@ -262,7 +266,8 @@ export function CreateInterviewForm({ onCreated }: Props) {
                                             className="h-8 w-36 rounded-md text-xs"
                                         />
                                         <Button type="button" size="sm" variant="secondary" disabled={templateBusy || !templateName.trim()} onClick={() => void submitTemplate()}>
-                                            {templateBusy ? "Saving..." : editor.mode === "save" ? "Save" : "Rename"}
+                                            {templateBusy && <Spinner label="Saving" className="size-3.5" />}
+                                            {templateBusy ? "Saving…" : editor.mode === "save" ? "Save" : "Rename"}
                                         </Button>
                                         <Button
                                             type="button"
@@ -290,8 +295,12 @@ export function CreateInterviewForm({ onCreated }: Props) {
                                     </button>
                                 )}
                             </div>
-                            {templateError && <p className="text-xs text-destructive">{templateError}</p>}
-                        </section>
+                            {templateError && (
+                                <p role="alert" className="text-xs text-destructive">
+                                    {templateError}
+                                </p>
+                            )}
+                        </fieldset>
                     )}
 
                     <section className="space-y-4">
@@ -300,6 +309,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
                         </label>
                         <input
                             id="role"
+                            name="role"
                             value={role}
                             onChange={(e) => {
                                 setError(null);
@@ -309,7 +319,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
                             required
                             autoComplete="off"
                             placeholder="Software Engineer"
-                            className="w-full min-w-0 border-b border-input bg-transparent pb-2 font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.05] tracking-[-0.03em] caret-primary outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary"
+                            className="w-full min-w-0 border-b border-input bg-transparent pb-2 font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.05] tracking-[-0.03em] caret-primary outline-none transition-colors placeholder:text-muted-foreground/50 focus-visible:border-primary"
                         />
                         <div className="flex flex-wrap gap-1.5">
                             {(showAllRoles ? ROLE_PRESETS : ROLE_PRESETS.slice(0, VISIBLE_ROLES)).map((preset) => (
@@ -335,8 +345,8 @@ export function CreateInterviewForm({ onCreated }: Props) {
                     </section>
 
                     <div className="grid gap-6 sm:grid-cols-[1.4fr_1fr]">
-                        <section className="space-y-2.5">
-                            <p className={LABEL}>Level</p>
+                        <fieldset className="space-y-2.5">
+                            <legend className={LABEL}>Level</legend>
                             <div className="flex flex-wrap gap-1.5">
                                 {LEVELS.map((l) => (
                                     <button key={l.value} type="button" aria-pressed={level === l.value} onClick={() => setLevel(l.value)} className={chipClass(level === l.value)}>
@@ -344,11 +354,11 @@ export function CreateInterviewForm({ onCreated }: Props) {
                                     </button>
                                 ))}
                             </div>
-                        </section>
+                        </fieldset>
 
                         {resumes.length > 0 && (
-                            <section className="space-y-2.5">
-                                <p className={LABEL}>Resume</p>
+                            <fieldset className="space-y-2.5">
+                                <legend className={LABEL}>Resume</legend>
                                 <div className="flex flex-wrap gap-1.5">
                                     <button type="button" aria-pressed={resumeId === null} onClick={() => setResumeId(null)} className={chipClass(resumeId === null)}>
                                         None
@@ -359,7 +369,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
                                         </button>
                                     ))}
                                 </div>
-                            </section>
+                            </fieldset>
                         )}
                     </div>
 
@@ -399,7 +409,7 @@ export function CreateInterviewForm({ onCreated }: Props) {
                                 <label htmlFor="topic" className="block text-sm font-medium">
                                     Topic (optional)
                                 </label>
-                                <Input id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={500} placeholder="e.g. system design" className="max-w-xl rounded-md" />
+                                <Input id="topic" name="topic" autoComplete="off" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={500} placeholder="e.g. system design" className="max-w-xl rounded-md" />
                             </div>
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
                                 <Toggle id="brutally_honest" checked={brutallyHonest} onChange={setBrutallyHonest} label="Brutally honest" />
@@ -420,7 +430,8 @@ export function CreateInterviewForm({ onCreated }: Props) {
                             <p className="text-xs text-muted-foreground tabular-nums">{summary}</p>
                         )}
                         <Button type="submit" disabled={busy} className="h-10 px-6">
-                            {busy ? "Creating..." : "Start interview"}
+                            {busy && <Spinner label="Creating" className="size-3.5" />}
+                            {busy ? "Creating…" : "Start interview"}
                         </Button>
                     </div>
                 </div>
@@ -436,7 +447,7 @@ function PhaseBar({ depth }: { depth: Depth }) {
     return (
         <div aria-hidden className="flex h-2 w-full gap-px overflow-hidden rounded-full bg-muted">
             {segments.map((s, i) => (
-                <span key={s.label} title={`${s.label} · ${s.turns} ${s.turns === 1 ? "turn" : "turns"}`} style={{ width: `${(s.turns / total) * 100}%` }} className={cn("h-full transition-[width] duration-300", tones[i])} />
+                <span key={s.label} title={`${s.label} · ${s.turns} ${s.turns === 1 ? "turn" : "turns"}`} style={{ width: `${(s.turns / total) * 100}%` }} className={cn("h-full", tones[i])} />
             ))}
         </div>
     );

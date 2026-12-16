@@ -22,24 +22,27 @@ export function AppShell() {
 
     return (
         <div className="min-h-screen">
-            <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-background transition-[width] duration-200 lg:flex", collapsed ? "w-16" : "w-60")}>
+            <a href="#main" className="absolute top-4 left-[-9999px] focus-visible:left-4 focus-visible:z-50 focus-visible:rounded-md focus-visible:border focus-visible:border-border focus-visible:bg-background focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm">
+                Skip to content
+            </a>
+            <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-background transition-[width] duration-200 motion-reduce:transition-none lg:flex", collapsed ? "w-16" : "w-60")}>
                 <div className={cn("flex h-14 shrink-0 items-center gap-1 border-b border-border", collapsed ? "justify-center px-2" : "justify-between pr-2")}>
                     {!collapsed && <Brand />}
                     <Button variant="ghost" size="icon" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}>
-                        <Icon name="panel" className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")} />
+                        <Icon name="panel" className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", collapsed && "rotate-180")} />
                     </Button>
                 </div>
                 <NavBody collapsed={collapsed} onNavigate={() => undefined} />
-                <aside className={cn("mt-auto border-t border-border p-3", collapsed && "px-2")}>
+                <div className={cn("mt-auto border-t border-border p-3", collapsed && "px-2")}>
                     <div className={cn("flex items-center", collapsed ? "justify-center" : "justify-start")}>
                         <SessionFooter showName={!collapsed} />
                     </div>
-                </aside>
+                </div>
             </aside>
 
-            <div className={cn("flex min-h-screen flex-col transition-[padding-left] duration-200", collapsed ? "lg:pl-16" : "lg:pl-60")}>
+            <div className={cn("flex min-h-screen flex-col transition-[padding-left] duration-200 motion-reduce:transition-none", collapsed ? "lg:pl-16" : "lg:pl-60")}>
                 <MobileTopBar />
-                <main className="min-w-0 flex-1">
+                <main id="main" className="min-w-0 flex-1">
                     <ErrorBoundary inline>
                         <Outlet />
                     </ErrorBoundary>
@@ -50,17 +53,16 @@ export function AppShell() {
 }
 
 function Brand() {
-    const navigate = useNavigate();
     return (
-        <button type="button" onClick={() => navigate({ to: "/" })} className="flex h-14 shrink-0 items-center border-b border-transparent px-4 text-left font-serif text-lg tracking-[-0.015em]">
+        <Link to="/" className="flex h-14 shrink-0 items-center border-b border-transparent px-4 text-left font-serif text-lg tracking-[-0.015em] hover:opacity-70">
             maxterview
-        </button>
+        </Link>
     );
 }
 
 function NavBody({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: () => void }) {
     return (
-        <nav className={cn("flex-1 overflow-y-auto py-3", collapsed ? "px-2" : "px-3")}>
+        <nav className={cn("flex-1 overflow-y-auto overscroll-contain py-3", collapsed ? "px-2" : "px-3")}>
             <div className="space-y-6">
                 {NAV.map((section) => (
                     <div key={section.id} className="space-y-1">
@@ -138,7 +140,7 @@ function DevSession() {
     );
 }
 
-const MENU_ITEM = "block w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent";
+const MENU_ITEM = "block w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
 // AI HERE: the panel is mounted only while open, so the usage read happens on the tap and not on every
 // page. The dismiss logic is RowMenu's, repeated because that menu owns a ⋮ trigger and list items only.
@@ -168,7 +170,7 @@ function ProfileMenu({ trigger, children }: { trigger: ReactNode; children?: Rea
 
     return (
         <details ref={ref} onToggle={(e) => setOpen(e.currentTarget.open)} className="relative">
-            <summary aria-label="Account menu" className="flex min-w-0 cursor-pointer list-none items-center gap-2 rounded-md p-1 text-muted-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+            <summary aria-label="Account menu" className="flex min-w-0 cursor-pointer list-none items-center gap-2 rounded-md p-1 text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                 {trigger}
             </summary>
             {open && (
@@ -186,7 +188,7 @@ function ProfileMenu({ trigger, children }: { trigger: ReactNode; children?: Rea
 }
 
 function Avatar({ url, name }: { url?: string; name: string }) {
-    if (url) return <img src={url} alt="" className="h-7 w-7 rounded-full object-cover" />;
+    if (url) return <img src={url} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />;
     const initials = name
         .split(" ")
         .filter(Boolean)
@@ -200,24 +202,57 @@ function MobileTopBar() {
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
     const close = useCallback(() => setOpen(false), []);
+    const openRef = useRef<HTMLButtonElement>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (!open) return;
+        closeRef.current?.focus();
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                close();
+                return;
+            }
+            if (e.key !== "Tab" || !dialogRef.current) return;
+            const items = dialogRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])');
+            const first = items[0];
+            const last = items[items.length - 1];
+            if (!first || !last) return;
+            const active = document.activeElement;
+            if (e.shiftKey && active === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && active === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            openRef.current?.focus();
+        };
+    }, [open, close]);
+
     return (
         <>
             <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur lg:hidden">
-                <button type="button" className="font-serif text-lg tracking-[-0.015em]" onClick={() => navigate({ to: "/" })}>
+                <Link to="/" className="font-serif text-lg tracking-[-0.015em] hover:opacity-70">
                     maxterview
-                </button>
-                <Button variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setOpen(true)}>
+                </Link>
+                <Button ref={openRef} variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setOpen(true)}>
                     <Icon name="menu" className="h-5 w-5" />
                 </Button>
             </header>
 
             {open && (
-                <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+                <div ref={dialogRef} className="fixed inset-0 z-50 overscroll-contain lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
                     <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/50" onClick={close} />
                     <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-border bg-background">
                         <div className="flex h-14 items-center justify-between border-b border-border px-4">
                             <span className="font-serif text-lg tracking-[-0.015em]">maxterview</span>
-                            <Button variant="ghost" size="icon" aria-label="Close navigation" onClick={close}>
+                            <Button ref={closeRef} variant="ghost" size="icon" aria-label="Close navigation" onClick={close}>
                                 <Icon name="x" className="h-5 w-5" />
                             </Button>
                         </div>

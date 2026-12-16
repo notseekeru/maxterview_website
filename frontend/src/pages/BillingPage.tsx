@@ -110,7 +110,11 @@ function PlanCard({ tier, usage }: { tier: "free" | "premium"; usage: Usage | nu
             </CardContent>
             <CardFooter className="flex-col items-stretch gap-2 pt-0">
                 {cta}
-                {ctaError && <p className="text-xs text-destructive">{ctaError}</p>}
+                {ctaError && (
+                    <p role="alert" className="text-xs text-destructive">
+                        {ctaError}
+                    </p>
+                )}
                 {modal}
             </CardFooter>
         </Card>

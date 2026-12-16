@@ -19,6 +19,7 @@ interface Draft {
 }
 
 const EMPTY_DRAFT: Draft = { id: null, name: "", text: "" };
+const RESUME_REQUIRED = "A resume needs a name and some text.";
 
 // A burst of typing is one undo step, a pause starts the next one. Cap the stack so a long session
 // cannot grow it without bound.
@@ -39,6 +40,7 @@ export function ResumePage() {
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [fieldError, setFieldError] = useState<"name" | "text" | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [capped, setCapped] = useState(false);
     const [dropping, setDropping] = useState(false);
@@ -144,6 +146,7 @@ export function ResumePage() {
         previousDraftId.current = draft.id;
         setReviewError(null);
         setFinished(new Set());
+        setFieldError(null);
     }, [draft.id]);
 
     async function reviewCurrent() {
@@ -183,6 +186,7 @@ export function ResumePage() {
         const now = Date.now();
         if (now - burst.current > BURST_MS) remember();
         burst.current = now;
+        setFieldError(null);
         setDraft((d) => ({ ...d, text }));
     }
 
@@ -266,6 +270,7 @@ export function ResumePage() {
     async function importPdf(file: File) {
         setBusy(true);
         setError(null);
+        setFieldError(null);
         setCapped(false);
         setNotice(null);
         try {
@@ -285,10 +290,19 @@ export function ResumePage() {
 
     async function save() {
         const name = draft.name.trim();
-        if (!name || !draft.text.trim()) {
-            setError("A resume needs a name and some text.");
+        if (!name) {
+            setError(null);
+            setFieldError("name");
+            document.getElementById("resume-name")?.focus();
             return;
         }
+        if (!draft.text.trim()) {
+            setError(null);
+            setFieldError("text");
+            document.getElementById("resume-text")?.focus();
+            return;
+        }
+        setFieldError(null);
         setBusy(true);
         setError(null);
         setCapped(false);
@@ -310,6 +324,7 @@ export function ResumePage() {
 
     async function open(id: string) {
         setError(null);
+        setFieldError(null);
         setNotice(null);
         setCapped(false);
         setImporting(false);
@@ -333,6 +348,7 @@ export function ResumePage() {
         setImporting(true);
         setDropping(false);
         setError(null);
+        setFieldError(null);
         setNotice(null);
     }
 
@@ -345,6 +361,7 @@ export function ResumePage() {
         setPasting(true);
         setImporting(false);
         setError(null);
+        setFieldError(null);
         setNotice(null);
     }
 
@@ -355,6 +372,7 @@ export function ResumePage() {
         setPasting(false);
         setRestore(null);
         setError(null);
+        setFieldError(null);
     }
 
     // The draft card's Cancel/Discard. Unsaved text (an extraction, or a hand edit) is work the
@@ -397,11 +415,22 @@ export function ResumePage() {
     const active = rows.find((r) => r.id === draft.id);
     const dirty = draft.id === null ? !!draft.name.trim() || !!draft.text.trim() : !!active && (active.name !== draft.name || active.chars !== draft.text.length);
 
+    useEffect(() => {
+        if (!dirty) return;
+        const warn = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [dirty]);
+
     return (
         <Page title="Resume" wide>
             <div className="space-y-4">
                 {(!editing || showDrop) && (
-                    <label
+                    <section
+                        aria-label="Resume PDF upload"
                         onDragOver={(e) => {
                             e.preventDefault();
                             setDropping(true);
@@ -415,24 +444,28 @@ export function ResumePage() {
                             pick(e.dataTransfer.files?.[0]);
                         }}
                         className={cn(
-                            "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 text-center transition-colors",
+                            "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 text-center transition-colors focus-within:ring-1 focus-within:ring-ring",
                             editing || importing ? "min-h-[12rem]" : "min-h-[calc(100dvh-10.5rem)] lg:min-h-[calc(100dvh-6.5rem)]",
-                            busy ? "cursor-default opacity-60" : "cursor-pointer",
+                            busy ? "opacity-60" : "",
                             dropping ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent",
                         )}
                     >
-                        <span className="text-base">{dropping ? "Drop it" : busy ? "Reading the PDF…" : "Drop a PDF here, or click to browse"}</span>
-                        <input
-                            type="file"
-                            accept="application/pdf,.pdf"
-                            disabled={busy}
-                            className="hidden"
-                            onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                e.target.value = "";
-                                pick(file);
-                            }}
-                        />
+                        <label htmlFor="resume-file" className={cn("flex flex-col items-center justify-center gap-3", busy ? "cursor-default" : "cursor-pointer")}>
+                            <span className="text-base">{dropping ? "Drop it" : busy ? "Reading the PDF…" : "Drop a PDF here, or click to browse"}</span>
+                            <input
+                                id="resume-file"
+                                name="resume"
+                                type="file"
+                                accept="application/pdf,.pdf"
+                                disabled={busy}
+                                className="sr-only"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    e.target.value = "";
+                                    pick(file);
+                                }}
+                            />
+                        </label>
                         {/* Disabled while a PDF is being read: the extraction lands last and would overwrite whatever was typed here. */}
                         <div className="flex items-center gap-3">
                             <button type="button" onClick={pasteInstead} disabled={busy} className="text-xs underline underline-offset-2 hover:text-foreground disabled:opacity-50">
@@ -444,13 +477,17 @@ export function ResumePage() {
                                 </button>
                             )}
                         </div>
-                    </label>
+                    </section>
                 )}
 
                 {(error || notice || capped) && (
                     <div className="space-y-1">
                         {error && <StateNote tone="danger">{error}</StateNote>}
-                        {notice && !error && <StateNote>{notice}</StateNote>}
+                        {notice && !error && (
+                            <div role="status" aria-live="polite">
+                                <StateNote>{notice}</StateNote>
+                            </div>
+                        )}
                         {capped && (
                             <a href="/settings/billing" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
                                 See plans
@@ -473,9 +510,15 @@ export function ResumePage() {
                                 {rows.length > 0 && (
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         {rows.map((r) => (
-                                            <button key={r.id} type="button" onClick={() => void open(r.id)} className={cn("rounded-full border px-3 py-1 text-xs transition-colors", draft.id === r.id ? "border-primary bg-primary/10 font-medium text-primary" : "border-input text-muted-foreground hover:bg-accent")}>
-                                                {r.name}
-                                                <span className="ml-1.5 text-[10px] text-muted-foreground">{r.chars.toLocaleString()} chars</span>
+                                            <button
+                                                key={r.id}
+                                                type="button"
+                                                aria-pressed={draft.id === r.id}
+                                                onClick={() => void open(r.id)}
+                                                className={cn("inline-flex max-w-[14rem] items-center rounded-full border px-3 py-1 text-xs transition-colors", draft.id === r.id ? "border-primary bg-primary/10 font-medium text-primary" : "border-input text-muted-foreground hover:bg-accent")}
+                                            >
+                                                <span className="min-w-0 truncate">{r.name}</span>
+                                                <span className="ml-1.5 shrink-0 text-[10px] text-muted-foreground">{r.chars.toLocaleString()} chars</span>
                                             </button>
                                         ))}
                                         {draft.id && !atCap && (
@@ -489,7 +532,23 @@ export function ResumePage() {
                                     <label htmlFor="resume-name" className="text-sm font-medium leading-none">
                                         Name
                                     </label>
-                                    <Input id="resume-name" value={draft.name} maxLength={80} placeholder="Title" onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
+                                    <Input
+                                        id="resume-name"
+                                        name="resume-name"
+                                        autoComplete="off"
+                                        value={draft.name}
+                                        maxLength={80}
+                                        placeholder="Title"
+                                        onChange={(e) => {
+                                            setFieldError(null);
+                                            setDraft((d) => ({ ...d, name: e.target.value }));
+                                        }}
+                                    />
+                                    {fieldError === "name" && (
+                                        <p role="alert" className="text-xs text-destructive">
+                                            {RESUME_REQUIRED}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="flex min-h-0 flex-1 flex-col gap-1.5">
                                     <div className="flex items-baseline justify-between gap-2">
@@ -498,6 +557,11 @@ export function ResumePage() {
                                         </label>
                                     </div>
                                     <HighlightedTextarea id="resume-text" value={draft.text} onChange={editText} focus={focusLine} ghost={hover ? { quote: hover.source, rewrite: hover.rewrite } : null} suggestions={suggestions} lines={review?.lines ?? []} placeholder="Paste your resume here…" />
+                                    {fieldError === "text" && (
+                                        <p role="alert" className="text-xs text-destructive">
+                                            {RESUME_REQUIRED}
+                                        </p>
+                                    )}
                                 </div>
                             </CardContent>
                             <div className="flex items-center gap-2 px-6 pb-6">

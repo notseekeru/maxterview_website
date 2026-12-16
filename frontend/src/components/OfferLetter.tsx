@@ -5,17 +5,23 @@ import { decisionLabel } from "@/lib/interviewOptions";
 import { bandPosition, compactMoney, money, tierTone } from "@/lib/offers";
 import { cn } from "@/lib/utils";
 
+const DATE_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+const formatDate = (value: string) => DATE_FORMAT.format(new Date(value));
+
 export function OfferLetter({ offer }: { offer: Offer }) {
     return (
         <article className="space-y-4 text-sm leading-relaxed">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3">
-                <span className="font-serif text-lg tracking-[-0.015em]">maxterview</span>
-                <span className="text-xs text-muted-foreground">Offer of employment · {offer.created_at.slice(0, 10)}</span>
+                <span translate="no" className="font-serif text-lg tracking-[-0.015em]">
+                    maxterview
+                </span>
+                <span className="text-xs text-muted-foreground">Offer of employment · {formatDate(offer.created_at)}</span>
             </div>
 
             <p>Dear candidate,</p>
             <p>
-                Following your interview, we are pleased to offer you the position of <strong>{offer.title}</strong>, starting <strong>{offer.starts_on}</strong>.
+                Following your interview, we are pleased to offer you the position of <strong>{offer.title}</strong>, starting <strong>{formatDate(offer.starts_on)}</strong>.
             </p>
 
             <table className="w-full">

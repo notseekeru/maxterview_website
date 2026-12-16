@@ -10,7 +10,12 @@ export function UsageBadge() {
     const { usage, failed } = useUsage();
 
     if (failed) return null;
-    if (!usage) return <Badge variant="secondary">…</Badge>;
+    if (!usage)
+        return (
+            <Badge variant="secondary" role="status" aria-label="Loading usage">
+                …
+            </Badge>
+        );
 
     const isDev = usage.tier === "dev";
     const tierBadge = usage.tier === "premium" ? <Badge>Pro</Badge> : isDev ? <Badge variant="outline">DEV</Badge> : <Badge variant="outline">Free</Badge>;
@@ -50,11 +55,15 @@ export function UpgradeNotice() {
                         {busy ? "Starting…" : "Upgrade to Pro"}
                     </Button>
                 )}
-                <a href="/settings/billing" className="text-xs text-muted-foreground underline underline-offset-2">
+                <a href="/settings/billing" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
                     See plans
                 </a>
             </div>
-            {error && <p className="text-xs text-destructive">{error}</p>}
+            {error && (
+                <p role="alert" className="text-xs text-destructive">
+                    {error}
+                </p>
+            )}
             {modal}
         </div>
     );

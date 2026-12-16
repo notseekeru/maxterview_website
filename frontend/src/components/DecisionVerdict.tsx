@@ -36,7 +36,7 @@ export function DecisionVerdict({ decision, certainty, className }: { decision: 
                 ))}
             </div>
 
-            {pct !== null && <Progress className="h-1.5" value={pct} />}
+            {pct !== null && <Progress className="h-1.5" value={pct} aria-label="Certainty" />}
         </div>
     );
 }

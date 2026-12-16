@@ -17,6 +17,9 @@ import { gradeTone, MOVE_CLASSES, moveClassMeta } from "@/lib/moveClasses";
 import { cn } from "@/lib/utils";
 
 const TITLE = "Analytics";
+const DAY_FORMAT = new Intl.DateTimeFormat(undefined, { month: "2-digit", day: "2-digit", timeZone: "UTC" });
+const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "2-digit", day: "2-digit" });
+const shortDay = (day: string) => DAY_FORMAT.format(new Date(`${day.slice(0, 10)}T00:00:00Z`));
 
 const SECTIONS = {
     offers: { title: "Offers" },
@@ -55,7 +58,8 @@ export function AnalyticsPage() {
     if (loading) {
         return (
             <Page wide title={TITLE}>
-                <div className="space-y-4" aria-busy="true">
+                <div className="space-y-4" role="status" aria-busy="true">
+                    <span className="sr-only">Loading analytics…</span>
                     <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
                         {[0, 1, 2, 3, 4].map((i) => (
                             <Skeleton key={i} className="h-24" />
@@ -72,7 +76,7 @@ export function AnalyticsPage() {
     }
 
     if (error || !data) {
-        return <Notice>{error ?? "Could not load your analytics."}</Notice>;
+        return <Notice tone="danger">{error ?? "Could not load your analytics."}</Notice>;
     }
     if (data.runs.length === 0) {
         return <Notice>No interviews yet. Complete one and this page fills in with your accuracy history, move breakdown, dial comparisons and the offer each graded run earned.</Notice>;
@@ -104,12 +108,12 @@ export function AnalyticsPage() {
     );
 }
 
-function Notice({ children }: { children: ReactNode }) {
+function Notice({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "danger" }) {
     return (
         <Page wide title={TITLE}>
             <Card>
                 <CardContent className="pt-6">
-                    <StateNote>{children}</StateNote>
+                    <StateNote tone={tone}>{children}</StateNote>
                 </CardContent>
             </Card>
         </Page>
@@ -144,7 +148,7 @@ function perDay<K extends string>(runs: AnalyticsRun[], series: (run: AnalyticsR
         const day = run.created_at.slice(0, 10);
         let entry = days.get(day);
         if (!entry) {
-            entry = { point: { label: day.slice(5).replace("-", "/"), count: 0 }, sums: {}, ns: {} };
+            entry = { point: { label: shortDay(day), count: 0 }, sums: {}, ns: {} };
             days.set(day, entry);
         }
         entry.point.count += 1;
@@ -191,7 +195,7 @@ const ACTIVITY_CONFIG: ChartConfig = {
 };
 
 function ActivityWeekly({ weeks }: { weeks: AnalyticsActivityWeek[] }) {
-    const data = weeks.map((w) => ({ label: w.week.slice(5).replace("-", "/"), started: w.started, completed: w.completed }));
+    const data = weeks.map((w) => ({ label: shortDay(w.week), started: w.started, completed: w.completed }));
     const runs = data.reduce((a, d) => a + d.started, 0);
 
     return (
@@ -199,8 +203,8 @@ function ActivityWeekly({ weeks }: { weeks: AnalyticsActivityWeek[] }) {
             {runs === 0 ? (
                 <StateNote>No interviews in the last 12 weeks.</StateNote>
             ) : (
-                <ChartContainer defer config={ACTIVITY_CONFIG} className="h-52 w-full">
-                    <BarChart data={data} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
+                <ChartContainer defer config={ACTIVITY_CONFIG} role="group" aria-label="Practice activity" className="h-52 w-full">
+                    <BarChart data={data} accessibilityLayer margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
                         <CartesianGrid vertical={false} strokeDasharray="3 3" />
                         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
                         <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
@@ -227,8 +231,8 @@ function MoveBreakdown({ counts }: { counts: Analytics["move_classes"] }) {
             {total === 0 ? (
                 <StateNote>Finish an interview to see how your answers were classed.</StateNote>
             ) : (
-                <ChartContainer defer config={MOVE_CONFIG} className="h-60 w-full">
-                    <BarChart data={rows} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
+                <ChartContainer defer config={MOVE_CONFIG} role="group" aria-label="Answer quality" className="h-60 w-full">
+                    <BarChart data={rows} accessibilityLayer margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
                         <CartesianGrid vertical={false} strokeDasharray="3 3" />
                         <XAxis dataKey="cls" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(v: string) => moveClassMeta(v)?.label ?? v} />
                         <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
@@ -270,8 +274,8 @@ function DimensionHistory({ runs }: { runs: AnalyticsRun[] }) {
     return (
         <Panel title="Dimension scores over time">
             <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-                <ChartContainer defer config={DIM_CONFIG} className="h-full min-h-64 w-full">
-                    <LineChart data={data} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
+                <ChartContainer defer config={DIM_CONFIG} role="group" aria-label="Dimension scores over time" className="h-full min-h-64 w-full">
+                    <LineChart data={data} accessibilityLayer margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
                         <CartesianGrid vertical={false} strokeDasharray="3 3" />
                         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
                         {/* 0-10: the floor of the scale is the axis floor, or a 6 reads as a 5.5. */}
@@ -306,7 +310,7 @@ function DimensionAverages({ runs, keys }: { runs: AnalyticsRun[]; keys: string[
                         if (!row) return null;
                         return (
                             <div key={dim} className="flex items-baseline justify-between gap-2 text-sm">
-                                <span className="truncate">{dimLabel(dim)}</span>
+                                <span className="min-w-0 truncate">{dimLabel(dim)}</span>
                                 <span className="shrink-0 tabular-nums">
                                     {row.mean === null ? <span className="text-muted-foreground">not assessed</span> : <span className="font-medium">{row.mean.toFixed(1)}</span>}
                                     <span className="ml-1.5 text-xs text-muted-foreground">/{row.n}</span>
@@ -330,8 +334,8 @@ function DecisionHistory({ runs }: { runs: AnalyticsRun[] }) {
                 <StateNote>Once runs come back with a hire/reject call, the lean and its certainty plot here.</StateNote>
             ) : (
                 <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-                    <ChartContainer defer config={DECISION_CONFIG} className="h-full min-h-64 w-full">
-                        <LineChart data={data} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
+                    <ChartContainer defer config={DECISION_CONFIG} role="group" aria-label="Hiring decisions" className="h-full min-h-64 w-full">
+                        <LineChart data={data} accessibilityLayer margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
                             <CartesianGrid vertical={false} strokeDasharray="3 3" />
                             <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
                             <YAxis domain={[-100, 100]} ticks={[-100, -50, 0, 50, 100]} tickLine={false} axisLine={false} width={36} tickFormatter={(v: number) => (v === 0 ? "0" : v > 0 ? `+${v / 100}` : `${v / 100}`)} />
@@ -433,7 +437,9 @@ function DialRow({ row }: { row: AnalyticsDial }) {
     return (
         <div className="space-y-1">
             <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="truncate">{row.label}</span>
+                <span className="min-w-0 truncate" title={row.label}>
+                    {row.label}
+                </span>
                 <span className="shrink-0 text-xs text-muted-foreground">
                     {row.runs} run{row.runs === 1 ? "" : "s"}
                     {row.rated < row.runs && ` · ${row.rated} scored`}
@@ -469,7 +475,7 @@ function RunLog({ runs }: { runs: AnalyticsRun[] }) {
     });
 
     const header = (label: string, sortKey: SortKey, className?: string) => (
-        <th className={cn("px-3 py-2 text-left font-medium", className)}>
+        <th aria-sort={key === sortKey ? (desc ? "descending" : "ascending") : "none"} className={cn("px-3 py-2 text-left font-medium", className)}>
             <button
                 type="button"
                 className="inline-flex items-center gap-1 hover:text-foreground"
@@ -507,8 +513,10 @@ function RunLog({ runs }: { runs: AnalyticsRun[] }) {
                         {sorted.map((run) => (
                             <tr key={run.id} className="border-b last:border-0">
                                 <td className="max-w-[14rem] px-3 py-2">
-                                    <span className="flex items-center gap-2">
-                                        <span className="truncate">{run.role}</span>
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        <span className="min-w-0 truncate" title={run.role}>
+                                            {run.role}
+                                        </span>
                                         {/* Only the exception is marked: a finished run is what the row
                                             already looks like, and an unfinished one would otherwise
                                             read as a scored zero. */}
@@ -516,7 +524,7 @@ function RunLog({ runs }: { runs: AnalyticsRun[] }) {
                                     </span>
                                 </td>
                                 <td className="px-3 py-2 text-muted-foreground">{run.level === "any" ? "n/a" : run.level}</td>
-                                <td className="px-3 py-2 tabular-nums text-muted-foreground">{run.created_at.slice(0, 10)}</td>
+                                <td className="px-3 py-2 tabular-nums text-muted-foreground">{DATE_FORMAT.format(new Date(run.created_at))}</td>
                                 <td className="px-3 py-2 text-right tabular-nums">{run.accuracy == null ? "n/a" : `${run.accuracy}%`}</td>
                                 <td className="px-3 py-2">
                                     {/* The grade chip is the same tone vocabulary the review page uses. */}

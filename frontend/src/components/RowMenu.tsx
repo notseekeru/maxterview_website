@@ -37,14 +37,18 @@ export function RowMenu({ label, items, compact }: { label: string; items: RowMe
 
     return (
         <details ref={ref} className="relative">
-            <summary aria-label={label} title={label} className={cn("flex cursor-pointer list-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden", compact ? "h-6 w-6" : "h-11 w-11")}>
+            <summary
+                aria-label={label}
+                title={label}
+                className={cn("flex cursor-pointer list-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-details-marker]:hidden", compact ? "h-6 w-6" : "h-11 w-11")}
+            >
                 <span aria-hidden className="text-base leading-none">
                     ⋮
                 </span>
             </summary>
             {/* z-40 is above the fixed nav rail (z-30): a left-opening panel from a chip at the card's
                 left edge crosses the rail, and at z-20 the rail painted over it. */}
-            <div className="absolute right-0 z-40 mt-1 w-36 rounded-md border bg-popover p-1 shadow-md">
+            <div className="absolute right-0 z-40 mt-1 w-36 overscroll-contain rounded-md border bg-popover p-1 shadow-md">
                 {items.map((item) => (
                     <button
                         key={item.label}
@@ -53,7 +57,7 @@ export function RowMenu({ label, items, compact }: { label: string; items: RowMe
                             close();
                             item.onSelect();
                         }}
-                        className={cn("block w-full rounded-sm px-3 py-1.5 text-left text-sm hover:bg-accent", item.destructive && "text-destructive hover:bg-destructive/10")}
+                        className={cn("block w-full rounded-sm px-3 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring", item.destructive && "text-destructive hover:bg-destructive/10")}
                     >
                         {item.label}
                     </button>

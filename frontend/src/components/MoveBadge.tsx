@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { Grade } from "@/lib/api";
 import { gradeTone, moveClassMeta } from "@/lib/moveClasses";
 import { cn } from "@/lib/utils";
@@ -29,20 +29,33 @@ export function MoveBadge({ moveClass, comment }: { moveClass: string; comment?:
         setShift(over > 0 ? -over : 0);
     }, [open]);
     const title = comment ? undefined : meta ? `${name}: ${meta.hint}` : `Unlabelled move class: ${moveClass}`;
+    const noteId = useId();
     return (
-        // biome-ignore lint/a11y/noStaticElementInteractions: hover is the only way into the note, so the handlers sit on the plain wrapper. The disc keeps the class in its aria-label and title, which is all a non-pointer reader gets.
-        <div ref={ref} onMouseEnter={() => comment && setOpen(true)} onMouseLeave={() => setOpen(false)} className="relative flex shrink-0">
-            <span title={title} role="img" aria-label={name} className={cn(BADGE, meta?.tone ?? "border-dashed border-border text-muted-foreground")}>
+        <div ref={ref} className="relative flex shrink-0">
+            <button
+                type="button"
+                title={title}
+                aria-label={name}
+                aria-expanded={comment ? open : undefined}
+                aria-describedby={open && comment ? noteId : undefined}
+                onMouseEnter={() => comment && setOpen(true)}
+                onMouseLeave={() => setOpen(false)}
+                onFocus={() => comment && setOpen(true)}
+                onBlur={() => setOpen(false)}
+                onClick={() => comment && setOpen(true)}
+                onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
+                className={cn(BADGE, "cursor-pointer", meta?.tone ?? "border-dashed border-border text-muted-foreground")}
+            >
                 <span aria-hidden style={{ translate: `0 ${GLYPH_DY[meta?.glyph ?? "•"] ?? "0.5px"}` }}>
                     {meta?.glyph ?? "•"}
                 </span>
-            </span>
+            </button>
             {/* Above the disc and over the answer it grades. AI HERE: a row at the very top of the
                 scroller would clip it, which needs a measure-and-flip; not worth the layout read yet. */}
             {open && (
-                <div ref={cardRef} role="note" style={{ left: shift }} className="absolute bottom-full z-30 w-64 max-w-[70vw] rounded-2xl border bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-md lg:w-80">
+                <div ref={cardRef} id={noteId} role="note" style={{ left: shift }} className="absolute bottom-full z-30 w-64 max-w-[70vw] rounded-2xl border bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-md lg:w-80">
                     <p className="font-semibold">{name}</p>
-                    <p className="mt-0.5">{comment}</p>
+                    <p className="mt-0.5 break-words">{comment}</p>
                 </div>
             )}
         </div>

@@ -80,9 +80,19 @@ export function HighlightedTextarea({
     const boxes = useRef<{ top: number; bottom: number }[]>([]);
     useLayoutEffect(() => {
         const layer = mirror.current;
-        if (!layer) return;
-        boxes.current = [...layer.children].filter((child): child is HTMLElement => child.tagName === "SPAN").map((child) => ({ top: child.offsetTop, bottom: child.offsetTop + child.offsetHeight }));
-    });
+        if (!layer || padRight === null) return;
+        if (!value) {
+            boxes.current = [];
+            return;
+        }
+        const measure = () => {
+            boxes.current = [...layer.children].filter((child): child is HTMLElement => child.tagName === "SPAN").map((child) => ({ top: child.offsetTop, bottom: child.offsetTop + child.offsetHeight }));
+        };
+        measure();
+        const watch = new ResizeObserver(measure);
+        watch.observe(layer);
+        return () => watch.disconnect();
+    }, [value, padRight]);
     // The panel and the text point at the same thing: a line that has a rewrite waiting for it. Hovering
     // the line itself does not scroll anywhere, because the line is already under the pointer.
     const byLine = useMemo(() => {

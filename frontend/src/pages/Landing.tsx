@@ -117,14 +117,16 @@ function Connector() {
                 {[6, 20, 34].map((y, i) => (
                     <m.line
                         key={y}
-                        initial={{ x1: 0, x2: 0.001 }}
-                        animate={{ x1: 40, x2: 40 }}
+                        initial={{ x: 0 }}
+                        animate={{ x: 40 }}
                         transition={{ duration: 2.4, ease: "linear", repeat: Infinity, delay: 0.9 + i * 0.8, repeatDelay: 7.2 }}
                         stroke="currentColor"
                         strokeWidth={5}
                         strokeLinecap="round"
                         vectorEffect="non-scaling-stroke"
                         className="opacity-80"
+                        x1={0}
+                        x2={0.001}
                         y1={y}
                         y2={y}
                     />
@@ -132,7 +134,7 @@ function Connector() {
             </svg>
             <svg viewBox="0 0 4 24" preserveAspectRatio="none" aria-hidden="true" className="block h-10 w-1 md:hidden">
                 <line x1={2} y1={0} x2={2} y2={24} stroke="var(--muted-foreground)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" className="animate-dash" />
-                <m.line initial={{ y1: 0, y2: 0.001 }} animate={{ y1: 24, y2: 24 }} transition={{ duration: 1.4, ease: "linear", repeat: Infinity, delay: 0.9, repeatDelay: 1.2 }} stroke="currentColor" strokeWidth={4} strokeLinecap="round" vectorEffect="non-scaling-stroke" className="opacity-80" />
+                <m.line initial={{ y: 0 }} animate={{ y: 24 }} transition={{ duration: 1.4, ease: "linear", repeat: Infinity, delay: 0.9, repeatDelay: 1.2 }} x1={2} y1={0} x2={2} y2={0.001} stroke="currentColor" strokeWidth={4} strokeLinecap="round" vectorEffect="non-scaling-stroke" className="opacity-80" />
             </svg>
         </div>
     );
@@ -167,11 +169,16 @@ export function Landing() {
         <LazyMotion features={domAnimation} strict>
             <MotionConfig reducedMotion="user">
                 <div className="flex min-h-screen flex-col overflow-x-clip">
+                    <a href="#main" className="absolute top-4 left-[-9999px] focus-visible:left-4 focus-visible:z-50 focus-visible:rounded-md focus-visible:border focus-visible:border-border focus-visible:bg-background focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm">
+                        Skip to content
+                    </a>
                     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
                         <div className={cn(SHELL, "flex items-center justify-between gap-4 py-3")}>
-                            <Link to="/" className="flex items-center gap-2.5" aria-label="maxterview home">
+                            <Link to="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-80" aria-label="maxterview home">
                                 <img src="/M-Inverted.svg" width={500} height={500} alt="" aria-hidden className="size-6 rounded-[0.35rem] ring-1 ring-border" />
-                                <span className="font-serif text-base tracking-[-0.01em]">maxterview</span>
+                                <span translate="no" className="font-serif text-base tracking-[-0.01em]">
+                                    maxterview
+                                </span>
                             </Link>
                             <nav aria-label="Sections" className="flex items-center gap-1">
                                 {SECTIONS.map((s) => (
@@ -194,7 +201,7 @@ export function Landing() {
                         <m.span aria-hidden style={{ scaleX: scrollYProgress }} className="absolute inset-x-0 bottom-0 h-px origin-left bg-foreground" />
                     </header>
 
-                    <main className="flex-1">
+                    <main id="main" className="flex-1">
                         <section className="relative isolate overflow-hidden pt-20 sm:pt-24">
                             {/* Dot grid faded out on all four sides by a radial mask, so the pattern reads as a
                                 surface the page sits on rather than as a texture across the whole page. */}
@@ -229,7 +236,6 @@ export function Landing() {
                                         <a href="#how">See how it works</a>
                                     </Button>
                                 </m.div>
-                                <m.ul variants={{ hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: 0.8, delay: 0.56, staggerChildren: 0.07 } } }} className="mt-8 flex flex-wrap gap-2"></m.ul>
                             </m.div>
 
                             {/* Full-bleed separator where the recorded-run card used to be. It escapes the
@@ -543,7 +549,9 @@ export function Landing() {
 
                     <footer className="border-t">
                         <div className={cn(SHELL, "flex flex-wrap items-center justify-between gap-4 py-10 text-sm text-muted-foreground")}>
-                            <span className="font-serif text-base tracking-[-0.01em] text-foreground">maxterview</span>
+                            <span translate="no" className="font-serif text-base tracking-[-0.01em] text-foreground">
+                                maxterview
+                            </span>
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                                 {SECTIONS.map((s) => (
                                     <a key={s.id} href={`#${s.id}`} className="transition-colors hover:text-foreground">
