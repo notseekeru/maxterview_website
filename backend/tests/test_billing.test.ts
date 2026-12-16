@@ -474,14 +474,23 @@ describe("payment webhooks", () => {
         await seedRow({ plan: "premium", status: "incomplete", provider_subscription_id: "pi_1" });
         const guard = postgres(process.env.DATABASE_URL ?? "", { max: 1, onnotice: () => {} });
         let delivery: Promise<void> | null = null;
+        let settled = false;
         try {
             await guard.unsafe("BEGIN");
             await guard`SELECT id FROM subscriptions WHERE owner_id = ${OWNER} FOR UPDATE`;
             delivery = handleWebhookEvent(paymentEvent());
+            delivery.then(
+                () => {
+                    settled = true;
+                },
+                () => {
+                    settled = true;
+                },
+            );
             // The owner lookup has returned once the UPDATE parks behind the row lock. Committing the move
             // then makes that UPDATE re-check its WHERE against pi_2: the row a checkout replaced the intent on.
-            for (let waited = 0; !(await parked(guard)); waited += 1) {
-                if (waited === 200) throw new Error("the webhook's UPDATE never parked behind the row lock");
+            while (!(await parked(guard))) {
+                if (settled) throw new Error("the webhook's UPDATE never parked behind the row lock");
                 await new Promise((resolve) => setTimeout(resolve, 10));
             }
             await guard`UPDATE subscriptions SET provider_subscription_id = ${`pi_2`} WHERE owner_id = ${OWNER}`;
