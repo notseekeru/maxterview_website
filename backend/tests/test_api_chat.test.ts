@@ -2,12 +2,11 @@ import { generateKeyPairSync } from "node:crypto";
 import { SignJWT } from "jose";
 import { describe, expect, it, vi } from "vitest";
 import { config } from "../src/config/env.ts";
-import { fetchrow, getPool, sql } from "../src/db.ts";
+import { fetchrow, sql } from "../src/db.ts";
 import { Dials } from "../src/lib/models.ts";
 import * as telemetry from "../src/observability.ts";
 import { utcDay } from "../src/services/billing.ts";
 import * as llm from "../src/services/llm.ts";
-import { FAIL_CLASSES } from "../src/services/rating.ts";
 import { client } from "./helpers/client.ts";
 import { withConfig } from "./helpers/config.ts";
 import { type HttpStub, json, sse, stubHttp } from "./helpers/http.ts";
@@ -51,7 +50,6 @@ type AnalyticsPayload = {
     activity: { week: string; started: number; completed: number }[];
     total_turns: number;
     streak_days: number;
-    hardcore_failures: number;
 };
 
 async function withLlm<T>(patch: Partial<llm.LLMConfig>, body: () => Promise<T>): Promise<T> {
@@ -141,24 +139,6 @@ async function resetUsage(ownerId: string): Promise<void> {
 
 async function insertTurn(interviewId: string, role: string, text: string, moveClass: string | null = null, comment: string | null = null): Promise<void> {
     await fetchrow(sql`INSERT INTO chat_turns (interview_id, role, content, move_class, comment) VALUES (${interviewId}, ${role}, ${text}, ${moveClass}, ${comment})`);
-}
-
-/**
- * main.py monkeypatched fetchrow to fail on the shout INSERT. The failure belongs to the store, so the
- * injector is a BEFORE INSERT trigger narrowed to the one interview: a DB hiccup at that instant, not a
- * block on every assistant write in the suite. Postgres cannot infer a bind parameter inside a utility
- * statement, so the id goes in as a checked literal.
- */
-async function withFailingAssistantWrites<T>(interviewId: string, body: () => Promise<T>): Promise<T> {
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(interviewId)) throw new Error(`not an interview id: ${interviewId}`);
-    await getPool().unsafe("CREATE FUNCTION chat_turns_fail_assistant() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN RAISE EXCEPTION 'db down'; END $fn$");
-    await getPool().unsafe(`CREATE TRIGGER chat_turns_fail_assistant BEFORE INSERT ON chat_turns FOR EACH ROW WHEN (NEW.role = 'assistant' AND NEW.interview_id = '${interviewId}'::uuid) EXECUTE FUNCTION chat_turns_fail_assistant()`);
-    try {
-        return await body();
-    } finally {
-        await getPool().unsafe("DROP TRIGGER IF EXISTS chat_turns_fail_assistant ON chat_turns");
-        await getPool().unsafe("DROP FUNCTION IF EXISTS chat_turns_fail_assistant()");
-    }
 }
 
 describe("chat", () => {
@@ -435,82 +415,6 @@ describe("review redos", () => {
     });
 });
 
-describe("hardcore", () => {
-    for (const cls of FAIL_CLASSES) {
-        it(`ends the run on the first failing answer: ${cls}`, async () => {
-            const note = "Named no trade-off: state what you gave up.";
-            const iv = await create({ role: "Hardcore Judge", hardcore: true });
-            expect(iv.hardcore).toBe(true);
-            const id = iv.id as string;
-            expect((await client.post(`/api/interviews/${id}/start`)).status).toBe(200);
-
-            const body = await withLlm({ base_url: SYSTEM_URL, model: "unit-model" }, async () => {
-                const stub = stubHttp();
-                stub.post(completions(SYSTEM_URL), [() => reply(JSON.stringify({ class: cls, comment: note })), () => reply("")]);
-                return await (await send(id, "uh, I think we just retried it")).text();
-            });
-            const shout = llm.FAIL_MESSAGE.replace("{cls}", cls.toUpperCase());
-            expect(body).toContain(shout); // shouted, in caps, in the transcript
-            expect(body).toContain(`"failed": {"turn": 1, "class": "${cls}"}`); // ...and the client is told why it ended
-            expect((await send(id, "one more")).status).toBe(409);
-
-            // The failing answer keeps its class, which is what the review points at, and the note it was
-            // judged with: written by that same live call rather than a second pass after the fact.
-            const messages = await transcript(id);
-            expect(messages.filter((message) => message.role === "user").map((message) => [message.move_class, message.comment])).toEqual([[cls, note]]);
-            expect(messages[messages.length - 1].role).toBe("assistant");
-            expect(messages[messages.length - 1].content).toBe(shout);
-
-            await withLlm({ base_url: SYSTEM_URL, model: "unit-model" }, async () => {
-                const stub = stubHttp();
-                stub.post(completions(SYSTEM_URL), [() => reply("The candidate hedged every answer."), () => reply(JSON.stringify({ scores: allDimensions(4), verdict: "run over", tips: ["Read it."], decision: "hire", certainty: 90 }))]);
-                expect((await client.post(`/api/interviews/${id}/finish`)).status).toBe(200);
-            });
-            const fb = await (await client.get(`/api/interviews/${id}/feedback`)).json<{ failed_turn: number; failed_class: string; grade: string; decision: string; verdict: string }>();
-            expect([fb.failed_turn, fb.failed_class]).toEqual([1, cls]);
-            expect([fb.grade, fb.decision]).toEqual(["F", "reject"]); // a failure overrides the average
-            expect(fb.verdict).not.toBe("");
-            expect(fb.verdict).toBe(fb.verdict.toUpperCase());
-
-            const listed = (await (await client.get("/api/interviews")).json<{ id: string; failed_turn: number; failed_class: string; grade: string }[]>()).find((row) => row.id === id);
-            expect([listed?.failed_turn, listed?.failed_class, listed?.grade]).toEqual([1, cls, "F"]);
-            await remove(id);
-        });
-    }
-
-    it("reaches the client with the shout even if the store fails", async () => {
-        const id = await started({ role: "Hardcore Store", hardcore: true });
-        await withLlm({ base_url: SYSTEM_URL, model: "unit-model" }, async () => {
-            const stub = stubHttp();
-            stub.post(completions(SYSTEM_URL), [() => reply(JSON.stringify({ class: "mistake", comment: "Named no trade-off: state what you gave up." })), () => reply("")]);
-            await withFailingAssistantWrites(id, async () => {
-                const body = await (await send(id, "uh, we retried it")).text();
-                expect(body).toContain(llm.FAIL_MESSAGE.replace("{cls}", "MISTAKE")); // still delivered
-                expect(body).toContain('"class": "mistake"'); // ...and the client is still told why the run ended
-            });
-        });
-        expect((await transcript(id)).map((message) => message.role)).toEqual(["user"]);
-        await remove(id);
-    });
-
-    it("survives a judge that comes back empty", async () => {
-        const id = await started({ role: "Hardcore Outage", hardcore: true });
-        await withLlm({ base_url: SYSTEM_URL, model: "unit-model" }, async () => {
-            const stub = stubHttp();
-            stub.post(completions(SYSTEM_URL), (call) => {
-                const request = JSON.parse(call.body) as { stream?: boolean };
-                // The judge names a class it cannot use, twice, and the turn itself still streams.
-                return request.stream === true ? sse(["Still here. "]) : reply(JSON.stringify({ class: "unsure" }));
-            });
-            expect((await send(id, "something the judge could not read")).status).toBe(200);
-            expect((await send(id, "the next turn still runs")).status).toBe(200);
-        });
-        const row = (await (await client.get("/api/interviews")).json<{ id: string; failed_turn: number | null; failed_class: string | null }[]>()).find((entry) => entry.id === id);
-        expect([row?.failed_turn, row?.failed_class]).toEqual([null, null]);
-        await remove(id);
-    });
-});
-
 describe("pro model", () => {
     it("runs the pro model for the chat turn but not the grader", async () => {
         const owner = "user_pro";
@@ -616,19 +520,19 @@ describe("analytics", () => {
     it("aggregates the whole history", async () => {
         const headers = { "x-dev-sub": OWNER };
         await fetchrow(sql`DELETE FROM interviews WHERE owner_id = ${OWNER}`);
-        const seed: [string, string, boolean, string, number | null, string | null, string[]][] = [
-            ["An senior", "senior", false, "completed", 90, "hire", ["brilliant", "great"]],
-            ["An junior", "junior", false, "completed", 30, "reject", ["mistake", "blunder"]],
-            ["An hardcore", "junior", true, "completed", 50, null, ["good", "inaccuracy"]],
-            ["An unscored", "mid", false, "completed", null, null, []],
-            ["An running", "mid", false, "in_progress", null, null, ["good"]],
+        const seed: [string, string, string, number | null, string | null, string[]][] = [
+            ["An senior", "senior", "completed", 90, "hire", ["brilliant", "great"]],
+            ["An junior", "junior", "completed", 30, "reject", ["mistake", "blunder"]],
+            ["A vague", "junior", "completed", 50, null, ["good", "inaccuracy"]],
+            ["An unscored", "mid", "completed", null, null, []],
+            ["An running", "mid", "in_progress", null, null, ["good"]],
         ];
         const ids: string[] = [];
         try {
-            for (const [index, [role, level, hardcore, status, accuracy, decision, classes]] of seed.entries()) {
+            for (const [index, [role, level, status, accuracy, decision, classes]] of seed.entries()) {
                 const created = await fetchrow(sql`
-                    INSERT INTO interviews (owner_id, role, level, hardcore, status, created_at)
-                    VALUES (${OWNER}, ${role}, ${level}, ${hardcore}, ${status}, now() - make_interval(mins => ${index}))
+                    INSERT INTO interviews (owner_id, role, level, status, created_at)
+                    VALUES (${OWNER}, ${role}, ${level}, ${status}, now() - make_interval(mins => ${index}))
                     RETURNING id::text`);
                 const id = created?.id as string;
                 for (const cls of classes) {
@@ -659,7 +563,6 @@ describe("analytics", () => {
             expect([moves.brilliant, moves.great, moves.good, moves.book]).toEqual([1, 1, 2, 0]);
             expect([moves.inaccuracy, moves.mistake, moves.blunder]).toEqual([1, 1, 1]);
             expect(Object.values(moves).reduce((total, count) => total + count, 0)).toBe(7);
-            expect(d.hardcore_failures).toBeGreaterThanOrEqual(0);
             expect(Number.isInteger(d.streak_days)).toBe(true);
 
             // Dials bucket COMPLETED runs only, in the vocabulary's order.
@@ -672,8 +575,6 @@ describe("analytics", () => {
             expect([levels.get("mid")?.runs, levels.get("mid")?.avg_accuracy]).toEqual([1, null]);
             expect(levels.get("mid")?.hire_rate).toBeNull(); // nothing decided, not a 0% rejection rate
 
-            const hardcore = new Map(d.dials.hardcore.map((group) => [group.key, group]));
-            expect([hardcore.get("hardcore")?.runs, hardcore.get("standard")?.runs]).toEqual([1, 3]);
             // Hire rate is denominated on DECIDED runs: 1 of 2 here, unaffected by the undecided ones.
             expect([levels.get("junior")?.hire_rate, levels.get("senior")?.hire_rate]).toEqual([0, 100]);
 

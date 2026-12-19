@@ -76,8 +76,8 @@ WITH counts AS MATERIALIZED (
     GROUP BY interview_id
 ), runs AS (
     SELECT i.id::text, i.role, i.level, i.status, i.created_at,
-           i.company_size, i.cynicism, i.brutally_honest, i.human_mode, i.hardcore, i.depth,
-           f.accuracy, f.decision, f.certainty, f.scores, i.failed_class,
+           i.company_size, i.cynicism, i.brutally_honest, i.human_mode, i.depth,
+           f.accuracy, f.decision, f.certainty, f.scores,
            coalesce(tt.turns, 0) AS turns,
            coalesce(mt.moves, '{}'::jsonb) AS moves
     FROM interviews i
@@ -103,14 +103,13 @@ WITH counts AS MATERIALIZED (
         UNION ALL SELECT 'cynicism', cynicism, accuracy, decision FROM completed
         UNION ALL SELECT 'company_size', company_size, accuracy, decision FROM completed
         UNION ALL SELECT 'depth', depth, accuracy, decision FROM completed
-        UNION ALL SELECT 'hardcore', CASE WHEN hardcore THEN 'hardcore' ELSE 'standard' END, accuracy, decision FROM completed
         UNION ALL SELECT 'honesty', CASE WHEN brutally_honest THEN 'brutally_honest' ELSE 'diplomatic' END, accuracy, decision FROM completed
         UNION ALL SELECT 'register', CASE WHEN human_mode THEN 'human' ELSE 'corporate' END, accuracy, decision FROM completed
     ) labelled
     GROUP BY dial, value
 ), offers AS (
     SELECT o.interview_id::text, o.title, o.band, o.base_salary, o.signing_bonus, o.equity, o.performance,
-           o.benefits, o.created_at, i.role, i.level, i.failed_class, f.accuracy, f.decision
+           o.benefits, o.created_at, i.role, i.level, f.accuracy, f.decision
     FROM offers o
     JOIN interviews i ON i.id = o.interview_id
     LEFT JOIN feedback f ON f.interview_id = o.interview_id
@@ -141,11 +140,9 @@ voice.get("/stats/analytics", async (c) => {
     const runs: Analytics["runs"] = [];
     const moveClasses: Record<string, number> = Object.fromEntries(MOVE_CLASSES.map((cls) => [cls, 0]));
     let totalTurns = 0;
-    let hardcoreFailures = 0;
     for (const r of row.runs) {
         for (const cls of MOVE_CLASSES) moveClasses[cls] += r.moves[cls] ?? 0;
         totalTurns += r.turns;
-        hardcoreFailures += r.failed_class ? 1 : 0;
         runs.push({
             id: r.id,
             role: r.role,
@@ -153,10 +150,9 @@ voice.get("/stats/analytics", async (c) => {
             status: r.status,
             created_at: r.created_at,
             accuracy: r.accuracy,
-            grade: grade(r.accuracy, r.failed_class !== null),
+            grade: grade(r.accuracy),
             decision: r.decision,
             certainty: r.certainty,
-            failed_class: r.failed_class,
             dials: Object.fromEntries(DIAL_FIELDS.map((field) => [field, r[field]])) as Dials,
             scores: r.scores ?? {},
             turns: r.turns,
@@ -171,7 +167,6 @@ voice.get("/stats/analytics", async (c) => {
         dials: dialGroups(row.dials),
         total_turns: totalTurns,
         streak_days: Number(row.streak_days ?? 0),
-        hardcore_failures: hardcoreFailures,
         offers: offerBoard(row.offers.map((r: OfferRaw) => offerRow(r))),
     };
     return c.json(payload);
@@ -189,7 +184,6 @@ const ANALYTICS_DIALS: [string, Record<string, string>][] = [
     ["cynicism", labelled(CYNICISM, ["Kind", "Neutral", "Skeptical"])],
     ["company_size", labelled(COMPANY_SIZES, ["Any", "1-10", "11-50", "51-200", "201-1k", "1k-5k", "5k+"])],
     ["depth", { screen: "Screen", standard: "Standard", full: "Full loop" }],
-    ["hardcore", { hardcore: "Hardcore", standard: "Standard" }],
     ["honesty", { brutally_honest: "Brutally honest", diplomatic: "Diplomatic" }],
     ["register", { human: "Human", corporate: "Corporate" }],
 ];
@@ -335,7 +329,6 @@ type OfferRaw = {
     created_at: string;
     role: string;
     level: string;
-    failed_class: string | null;
     accuracy: number | null;
     decision: Offer["decision"];
 };
@@ -359,7 +352,7 @@ function offerRow(r: OfferRaw): Offer {
         tier_label: tierLabel,
         benefits: r.benefits ?? [],
         accuracy: r.accuracy,
-        grade: grade(r.accuracy, r.failed_class !== null),
+        grade: grade(r.accuracy),
         decision: r.decision,
         created_at: r.created_at,
         starts_on: startDate(new Date(r.created_at)),

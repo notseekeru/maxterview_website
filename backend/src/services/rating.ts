@@ -2,10 +2,6 @@ export const MOVE_CLASSES = ["brilliant", "great", "good", "book", "inaccuracy",
 
 export type MoveClass = (typeof MOVE_CLASSES)[number];
 
-// Hardcore fails the run on any of these: wrong (mistake), nothing usable (blunder) and vague
-// (inaccuracy). `book` and above survive: correct-but-recited is a small deduction, not a failure.
-export const FAIL_CLASSES = ["inaccuracy", "mistake", "blunder"] as const;
-
 export const MOVE_POINTS: Record<MoveClass, number> = {
     brilliant: 1.0,
     great: 1.0,
@@ -51,8 +47,7 @@ export function accuracy(classes: Iterable<string>): number | null {
     return Math.floor((100 * graded.reduce((sum, points) => sum + points, 0)) / graded.length + 0.5);
 }
 
-export function grade(acc: number | null, failed = false): Grade | null {
-    if (failed) return "F";
+export function grade(acc: number | null): Grade | null {
     if (acc === null) return null;
     return GRADE_BANDS.find(([floor]) => acc >= floor)?.[1] ?? "F";
 }
@@ -62,6 +57,6 @@ export function grade(acc: number | null, failed = false): Grade | null {
 if (MOVE_CLASSES.some((cls) => !(cls in MOVE_POINTS)) || GRADE_BANDS.map(([, band]) => band).join("") !== GRADES.slice(0, GRADE_BANDS.length).join("")) {
     throw new Error("rating: vocabulary and grade bands drifted");
 }
-if (accuracy([]) !== null || accuracy(["brilliant"]) !== 100 || accuracy(["blunder"]) !== 0 || grade(null) !== null || grade(89) !== "A" || grade(0, true) !== "F") {
+if (accuracy([]) !== null || accuracy(["brilliant"]) !== 100 || accuracy(["blunder"]) !== 0 || grade(null) !== null || grade(89) !== "A" || grade(0) !== "F") {
     throw new Error("rating: accuracy or band lookup is wrong");
 }

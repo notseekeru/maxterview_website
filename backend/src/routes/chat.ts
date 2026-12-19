@@ -8,9 +8,9 @@ import { getCurrentUser } from "../services/auth.ts";
 import { redoLimit, resolveTier } from "../services/billing.ts";
 import { chatConfig, spendAndStoreTurn, spendChatTurnOrFail } from "../services/chatconfig.ts";
 import { feedbackCols, feedbackPayload, feedbackRow, generateAndPersistFeedback, syncOffer, upsertFeedback } from "../services/feedback.ts";
-import { closingLine, failShout, isClosingTurn, isInterviewFinished, judgeAnswer, type LLMConfig, providerHost, SYSTEM_CONFIG, streamChat, systemPrompt, unreachableDetail } from "../services/llm.ts";
+import { closingLine, isClosingTurn, isInterviewFinished, type LLMConfig, providerHost, streamChat, systemPrompt, unreachableDetail } from "../services/llm.ts";
 import { bandRange, tier as offerTier, startDate } from "../services/offer.ts";
-import { FAIL_CLASSES, grade } from "../services/rating.ts";
+import { grade } from "../services/rating.ts";
 
 export const chat = new Hono();
 
@@ -27,10 +27,6 @@ type Session = {
     asked: number;
     dials: Dials;
 };
-
-function failClass(cls: string): boolean {
-    return (FAIL_CLASSES as readonly string[]).includes(cls);
-}
 
 function errorName(error: unknown): string {
     return error instanceof Error ? error.name : String(error);
@@ -53,7 +49,7 @@ function systemTurn(session: Session): ChatMessage {
 
 async function chatSession(interviewId: string, ownerId: string): Promise<Session> {
     const interview = await fetchrow(sql`
-        SELECT role, level, topic, status, failed_turn, company_size, cynicism, brutally_honest, human_mode, hardcore, depth,
+        SELECT role, level, topic, status, company_size, cynicism, brutally_honest, human_mode, depth,
                (SELECT r.text FROM resumes r WHERE r.id = interviews.resume_id) AS resume_text,
                (SELECT coalesce(jsonb_agg(jsonb_build_object('role', m.role, 'content', m.content) ORDER BY m.created_at), '[]')
                   FROM chat_turns m WHERE m.interview_id = interviews.id) AS transcript
@@ -61,9 +57,6 @@ async function chatSession(interviewId: string, ownerId: string): Promise<Sessio
     `);
     if (interview === undefined) throw new HttpError(404, "Interview not found");
     if (interview.status !== "in_progress") throw new HttpError(409, "Interview is not in progress");
-    // Hardcore runs end at the first wrong answer; the client stops the composer, and this is what
-    // makes that final rather than a UI rule the next request could ignore.
-    if (interview.failed_turn) throw new HttpError(409, "This hardcore run is over: one vague or wrong answer ended it. Press Finish for the feedback.");
     const prior = interview.transcript as ChatMessage[];
     // Interviewer turns already asked, which selects the arc phase. Derived from the transcript, not stored.
     const asked = prior.filter((row) => row.role === "assistant").length;
@@ -72,7 +65,6 @@ async function chatSession(interviewId: string, ownerId: string): Promise<Sessio
         cynicism: interview.cynicism,
         brutally_honest: interview.brutally_honest,
         human_mode: interview.human_mode,
-        hardcore: interview.hardcore,
         depth: interview.depth,
     });
     // Once the arc is spent the interview is over: refuse before spending a chat credit or a model call.
@@ -131,7 +123,7 @@ function offerPayload(row: Record<string, unknown>) {
         tier_label: tierLabel,
         benefits: row.benefits ?? [],
         accuracy: row.accuracy,
-        grade: grade(row.accuracy as number | null, row.failed_class !== null),
+        grade: grade(row.accuracy as number | null),
         decision: row.decision,
         created_at: row.created_at,
         starts_on: startDate(new Date(row.created_at as string)),
@@ -257,32 +249,6 @@ chat.post("/interviews/:interview_id/chat/send", async (c) => {
         // The client went away before the first token: the same rollback the mid-stream path runs.
         stream.onAbort(discardTurn);
         try {
-            // Judged before the interviewer replies: one failing answer ends the run, and the mode promises
-            // never to spend a question on someone already out. The last answer counts too.
-            if (session.dials.hardcore) {
-                const turn = history.filter((message) => message.role === "user").length;
-                const question = [...prior].reverse().find((row) => row.role === "assistant")?.content ?? "";
-                const move = await judgeAnswer(question, body.content, SYSTEM_CONFIG, turn);
-                if (move !== null) {
-                    await fetchrow(sql`UPDATE chat_turns SET move_class = ${move.cls}, comment = ${move.comment} WHERE id = ${userMsgId}`);
-                    if (failClass(move.cls)) {
-                        await fetchrow(sql`UPDATE interviews SET failed_turn = ${turn}, failed_class = ${move.cls}, updated_at = now() WHERE id = ${interviewId}`);
-                        const shout = await failShout(question, body.content, move.cls, SYSTEM_CONFIG);
-                        // Persisted like any other reply, or a reload ends on the candidate's own answer with no
-                        // callout. Best-effort: a DB hiccup must cost the stored line, not the shout.
-                        try {
-                            await fetchrow(sql`INSERT INTO chat_turns (interview_id, role, content) VALUES (${interviewId}, 'assistant', ${shout}) RETURNING id`);
-                        } catch (error) {
-                            log.warning("chat.shout_persist_failed", { interview_id: interviewId, reason: errorName(error) });
-                        }
-                        await stream.writeSSE({ event: "message", data: shout });
-                        // `failed` tells the client WHY the run ended (the arc being spent is the other ending).
-                        await stream.writeSSE({ event: "done", data: `{"closing": true, "failed": {"turn": ${turn}, "class": "${move.cls}"}}` });
-                        return;
-                    }
-                }
-            }
-
             // Generated like any other turn, so it spends a chat turn. The canned line guards the case where
             // the model asks a question the API would refuse (llm.closing_line).
             if (isClosingTurn(session.asked, session.dials)) {
@@ -307,7 +273,7 @@ chat.get("/interviews/:interview_id/offer", async (c) => {
     const user = await getCurrentUser(c);
     const row = await fetchrow(sql`
         SELECT o.interview_id::text, o.title, o.band, o.base_salary, o.signing_bonus, o.equity, o.performance, o.benefits, o.created_at,
-               i.role, i.level, i.failed_class, f.accuracy, f.decision
+               i.role, i.level, f.accuracy, f.decision
         FROM offers o
         JOIN interviews i ON i.id = o.interview_id
         LEFT JOIN feedback f ON f.interview_id = o.interview_id

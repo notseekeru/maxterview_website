@@ -25,7 +25,7 @@
 ## LLM upgrade path (from the architecture audit)
 
 - **Eval harness.** stored interviews are a ready-made golden corpus. Freeze ~15 as fixtures, assert invariants (decision present, certainty in band, scores in range, classes valid, no self-contradiction like `reject` + all-floor scores + certainty 0), run before/after every prompt edit. Highest-leverage item here, and it is a script rather than a system. Today prompt changes ship unmeasured - including the injection guard.
-- **Cheap lane for the mechanical hops.** Judge, moves and grader are classification, not writing. `LLM_GRADER_*` already routes two; the hardcore judge rides the same config and sits on the critical path (serialized before every hardcore reply). Config-only change.
+- **Cheap lane for the mechanical hops.** Moves and grader are classification, not writing, and `LLM_GRADER_*` already routes both. Config-only change.
 - **Collapse grader -> formatter into one strict-schema call** for models that hold JSON. Takes
   Complete from 3 requests to 1 and deletes a hop that only exists because weak models drift.
 - **Resume retrieval instead of re-sending 8k chars** every turn - pull only the sections the question touches. ~10x input reduction on resume-attached runs.

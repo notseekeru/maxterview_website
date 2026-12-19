@@ -51,8 +51,6 @@ export interface Interview extends InterviewDials {
     updated_at: string;
     accuracy?: number | null;
     grade?: Grade | null;
-    failed_turn?: number | null;
-    failed_class?: MoveClass | null;
     verdict?: string | null;
     decision?: Decision | null;
     certainty?: number | null;
@@ -73,7 +71,6 @@ export interface InterviewDials {
     cynicism: Cynicism;
     brutally_honest: boolean;
     human_mode: boolean;
-    hardcore: boolean;
     depth: Depth;
 }
 
@@ -278,7 +275,6 @@ export interface AnalyticsRun {
     grade?: Grade | null;
     decision?: Decision | null;
     certainty?: number | null;
-    failed_class?: MoveClass | null;
     dials: InterviewDials;
     scores: Record<string, number>;
     turns: number;
@@ -307,7 +303,6 @@ export interface Analytics {
     dials: Record<string, AnalyticsDial[]>;
     total_turns: number;
     streak_days: number;
-    hardcore_failures: number;
     offers: OffersAnalytics;
 }
 
@@ -421,8 +416,6 @@ export interface Feedback {
     certainty?: number | null;
     accuracy?: number | null;
     grade?: Grade | null;
-    failed_turn?: number | null;
-    failed_class?: MoveClass | null;
     redos?: number;
     created_at: string;
 }
@@ -571,7 +564,7 @@ interface VoiceTranscript {
     language: string;
 }
 
-export type StreamEvent = { kind: "message"; content: string } | { kind: "done"; closing?: boolean; failed?: { turn: number; class: MoveClass } } | { kind: "error"; message: string };
+export type StreamEvent = { kind: "message"; content: string } | { kind: "done"; closing?: boolean } | { kind: "error"; message: string };
 
 export async function openChat(interviewId: string, onEvent: (e: StreamEvent) => void, { signal }: { signal?: AbortSignal } = {}): Promise<void> {
     return streamFrames(`/interviews/${interviewId}/chat/opening`, undefined, onEvent, signal);
@@ -630,17 +623,15 @@ function dispatchFrame(frame: string, onEvent: (e: StreamEvent) => void) {
 
     if (eventName === "error") onEvent({ kind: "error", message: data });
     else if (eventName === "done") {
-        // `closing` marks the end of the run: the arc is spent or hardcore failed. The server refuses
-        // anything after it, so the UI ends now rather than letting the user type into a 409.
+        // `closing` marks the end of the run: the arc is spent. The server refuses anything after it,
+        // so the UI ends now rather than letting the user type into a 409.
         let closing = false;
-        let failed: { turn: number; class: MoveClass } | undefined;
         try {
-            const parsed = JSON.parse(data || "{}") as { closing?: unknown; failed?: { turn?: unknown; class?: unknown } };
+            const parsed = JSON.parse(data || "{}") as { closing?: unknown };
             closing = Boolean(parsed.closing);
-            if (typeof parsed.failed?.turn === "number" && typeof parsed.failed.class === "string") failed = { turn: parsed.failed.turn, class: parsed.failed.class as MoveClass };
         } catch {
             closing = false;
         }
-        onEvent({ kind: "done", closing, failed });
+        onEvent({ kind: "done", closing });
     } else onEvent({ kind: "message", content: data });
 }

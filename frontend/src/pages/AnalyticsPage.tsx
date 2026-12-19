@@ -401,7 +401,6 @@ const DIAL_TITLES: Record<string, string> = {
     cynicism: "By interviewer stance",
     company_size: "By company size",
     depth: "By interview depth",
-    hardcore: "By hardcore mode",
     honesty: "By honesty setting",
     register: "By register",
 };
@@ -544,12 +543,11 @@ function RunLog({ runs }: { runs: AnalyticsRun[] }) {
     );
 }
 
-const DIAL_DEFAULTS = { cynicism: "neutral", company_size: "any", brutally_honest: false, human_mode: true, hardcore: false, depth: "standard" };
+const DIAL_DEFAULTS = { cynicism: "neutral", company_size: "any", brutally_honest: false, human_mode: true, depth: "standard" };
 
 function dialSummary(run: AnalyticsRun): string {
     const d = run.dials;
     const parts: string[] = [];
-    if (d.hardcore) parts.push("hardcore");
     if (d.brutally_honest) parts.push("brutal");
     if (!d.human_mode) parts.push("corporate");
     if (d.cynicism !== DIAL_DEFAULTS.cynicism) parts.push(d.cynicism);

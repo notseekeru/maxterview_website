@@ -4,7 +4,7 @@ export const CYNICISM = ["kind", "neutral", "skeptical"] as const;
 
 export const DEPTHS = ["screen", "standard", "full"] as const;
 
-export const DIAL_FIELDS = ["company_size", "cynicism", "brutally_honest", "human_mode", "hardcore", "depth"] as const;
+export const DIAL_FIELDS = ["company_size", "cynicism", "brutally_honest", "human_mode", "depth"] as const;
 
 export type CompanySize = (typeof COMPANY_SIZES)[number];
 export type Cynicism = (typeof CYNICISM)[number];

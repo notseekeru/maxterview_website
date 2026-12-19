@@ -273,7 +273,7 @@ describe("interviews", () => {
         expect(seeded.map((template) => template.name)).toEqual(["Killer", "Griller", "Chiller"]);
 
         const killer = seeded[0];
-        expect([killer.hardcore, killer.brutally_honest, killer.human_mode]).toEqual([true, true, false]);
+        expect([killer.brutally_honest, killer.human_mode]).toEqual([true, false]);
         expect([killer.company_size, killer.cynicism]).toEqual(["5k+", "skeptical"]);
         const payload: Row = { ...killer };
         for (const key of ["id", "name", "owner_id", "created_at", "updated_at"]) delete payload[key];
@@ -298,10 +298,9 @@ describe("interviews", () => {
             cynicism: "skeptical",
             brutally_honest: true,
             human_mode: false,
-            hardcore: true,
             depth: "full",
         };
-        const made = await client.post("/api/interviews", { json: { role: body.role, level: body.level, topic: body.topic, company_size: body.company_size, cynicism: body.cynicism, brutally_honest: body.brutally_honest, human_mode: body.human_mode, hardcore: body.hardcore, depth: body.depth } });
+        const made = await client.post("/api/interviews", { json: { role: body.role, level: body.level, topic: body.topic, company_size: body.company_size, cynicism: body.cynicism, brutally_honest: body.brutally_honest, human_mode: body.human_mode, depth: body.depth } });
         expect(made.status).toBe(201);
         expect((await client.delete(`/api/interviews/${(await made.json<{ id: string }>()).id}`)).status).toBe(204);
 

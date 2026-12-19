@@ -65,8 +65,6 @@ export const Dials = z.object({
     cynicism: Cynicism.default("neutral"),
     brutally_honest: z.boolean().default(false),
     human_mode: z.boolean().default(true),
-    // Every answer judged as given; a FAIL_CLASSES rating ends the run on the spot. See routes/chat.ts.
-    hardcore: z.boolean().default(false),
     depth: Depth.default("standard"),
 });
 export type Dials = z.infer<typeof Dials>;
@@ -92,9 +90,6 @@ export const Interview = Dials.extend({
     updated_at: DateTime,
     // 0-100 move-review accuracy (NOT a 1-10 average) plus letter grade; null until graded.
     accuracy: Int.nullable().default(null),
-    // Hardcore outcome: the turn that ended the run and its class. `grade` is F for any run with a failure.
-    failed_turn: Int.nullable().default(null),
-    failed_class: MoveClass.nullable().default(null),
     verdict: z.string().nullable().default(null),
     decision: Decision.nullable().default(null),
     certainty: Int.nullable().default(null),
@@ -256,9 +251,6 @@ export const Feedback = z.object({
     decision: Decision.nullable().default(null),
     certainty: Int.nullable().default(null),
     accuracy: Int.nullable().default(null),
-    // Carried from the interview row so the review can shout about a hardcore failure without re-deriving it.
-    failed_turn: Int.nullable().default(null),
-    failed_class: MoveClass.nullable().default(null),
     // Rebuilds already charged to this run; the tier's allowance is services/billing.ts::redoLimit.
     redos: Int.default(0),
     created_at: DateTime,
@@ -310,7 +302,6 @@ export const AnalyticsRun = z.object({
     grade: Grade.nullable().default(null),
     decision: Decision.nullable().default(null),
     certainty: Int.nullable().default(null),
-    failed_class: MoveClass.nullable().default(null),
     // Carried so the run log can show what produced each row, and a surprising dial average can be traced back.
     dials: Dials.prefault({}),
     // NULL on an ungraded run: no review legitimately means no dimensions, and `{}` is what not assessed reads as.
@@ -456,7 +447,6 @@ export const Analytics = z.object({
     total_turns: Int,
     // Consecutive UTC days ending today (or yesterday: a streak dies at midnight, not at 24h) with at least one run created.
     streak_days: Int,
-    hardcore_failures: Int,
     offers: OffersAnalytics,
 });
 export type Analytics = z.infer<typeof Analytics>;

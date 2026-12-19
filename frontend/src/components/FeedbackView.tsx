@@ -21,12 +21,11 @@ export function FeedbackView({ feedback, messages = [], offer, onRedo, redoing, 
     const decision = feedback.decision as Decision | null | undefined;
     const tally = tallyMoves(messages);
     const graded = tally.reduce((n, t) => n + t.count, 0);
-    const failed = typeof feedback.failed_turn === "number" ? feedback.failed_turn : null;
 
     return (
-        <Card className={failed ? "border-destructive" : undefined}>
+        <Card>
             <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
-                <CardTitle>{failed ? "Review failed" : "Review"}</CardTitle>
+                <CardTitle>Review</CardTitle>
                 {onRedo && (
                     <div className="flex flex-col items-end gap-1">
                         <Button variant="outline" size="sm" onClick={onRedo} disabled={redoing}>
@@ -44,14 +43,6 @@ export function FeedbackView({ feedback, messages = [], offer, onRedo, redoing, 
                 )}
             </CardHeader>
             <CardContent className="space-y-4">
-                {failed && (
-                    <div className="space-y-1 rounded-xl border border-destructive bg-destructive/10 p-3">
-                        <p className="font-semibold uppercase tracking-wide text-destructive">Hardcore: run over</p>
-                        <p className="text-sm uppercase leading-relaxed">
-                            One vague or wrong answer ended it: question {failed} was a {feedback.failed_class ?? "fault"}. Grade F, no second chance.
-                        </p>
-                    </div>
-                )}
                 {graded > 0 ? (
                     <div className="space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">

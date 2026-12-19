@@ -7,7 +7,7 @@ import { DecisionChip } from "./DecisionVerdict";
 export function RunInfo({ interview }: { interview: Interview }) {
     const who = [interview.level === "any" ? null : levelLabel(interview.level), interview.role].filter(Boolean).join(" · ");
     const context = [interview.topic ? `focus: ${interview.topic}` : null, interview.company_size === "any" ? null : companySizeLabel(interview.company_size), new Date(interview.created_at).toLocaleString()].filter(Boolean).join(" · ");
-    const tone = [interview.cynicism === "neutral" ? null : CYNICISM.find((c) => c.value === interview.cynicism)?.label, interview.brutally_honest && "Blunt", interview.hardcore && "Hardcore", !interview.human_mode && "Plain register"].filter(Boolean);
+    const tone = [interview.cynicism === "neutral" ? null : CYNICISM.find((c) => c.value === interview.cynicism)?.label, interview.brutally_honest && "Blunt", !interview.human_mode && "Plain register"].filter(Boolean);
     const accuracy = typeof interview.accuracy === "number" ? `${interview.accuracy}%${interview.grade ? ` · Grade ${interview.grade}` : ""}` : "not rated";
 
     return (

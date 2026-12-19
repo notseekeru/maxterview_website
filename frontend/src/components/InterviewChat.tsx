@@ -39,9 +39,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
     const { data: offer = null } = useQuery({ ...offerQueryOptions(feedback?.interview_id ?? ""), enabled: feedback !== null });
     const [quotaLocked, setQuotaLocked] = useState(false);
     const [interviewOver, setInterviewOver] = useState(false);
-    const [hardcoreRun, setHardcoreRun] = useState(false);
     const [plan, setPlan] = useState<string[]>([]);
-    const [hardcoreFailed, setHardcoreFailed] = useState<{ turn: number; class: string } | null>(null);
     const [finishing, setFinishing] = useState<{ title: string; dismissed: boolean; done: boolean } | null>(null);
     const isFinishing = finishing !== null;
     const answered = messages.some((m) => m.role === "user");
@@ -98,12 +96,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
     const loadExisting = useCallback(
         async (id: string) => {
             const [iv] = await Promise.all([getInterview(id), loadMessages()]);
-            setHardcoreRun(iv.hardcore);
             setPlan(iv.plan);
-            if (iv.failed_turn) {
-                setHardcoreFailed({ turn: iv.failed_turn, class: iv.failed_class ?? "fault" });
-                setInterviewOver(true);
-            }
             if (iv.status !== "completed") return "ready" as const;
             try {
                 setFeedback(await getFeedback(id));
@@ -122,7 +115,6 @@ export function InterviewChat({ interviewId, onExit }: Props) {
             const [started] = await Promise.allSettled([startInterview(interviewId), rows]);
             if (cancelled) return;
             if (started.status === "fulfilled") {
-                setHardcoreRun(Boolean(started.value.hardcore));
                 setPlan(started.value.plan);
                 try {
                     setMessages(await rows);
@@ -224,10 +216,6 @@ export function InterviewChat({ interviewId, onExit }: Props) {
                     setAssistBuf("");
                     setStatus("ready");
                     if (ev.closing) setInterviewOver(true);
-                    if (ev.failed) {
-                        setHardcoreFailed(ev.failed);
-                        setMessages((m) => m.map((x) => (x.id === localId ? { ...x, move_class: ev.failed?.class ?? null } : x)));
-                    }
                 } else {
                     settled = true;
                     speaker.stop();
@@ -328,7 +316,6 @@ export function InterviewChat({ interviewId, onExit }: Props) {
         }
     }
 
-    const hardcoreBar = hardcoreFailed ? "border-destructive bg-destructive/10" : hardcoreRun && status !== "completed" ? "border-destructive/40 bg-destructive/5" : undefined;
     const askedCount = messages.reduce((n, m) => n + (m.role === "assistant" ? 1 : 0), 0);
     // The current phase is the one on screen: the question being answered, or the one streaming in.
     const currentSlot = interviewOver ? plan.length : Math.max(0, askedCount - 1 + (status === "streaming" ? 1 : 0));
@@ -340,7 +327,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
 
     return (
         <div className="flex h-dvh flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-            <header className={cn("flex items-center gap-2 border-b bg-background px-2 py-2 sm:px-3", hardcoreBar)}>
+            <header className="flex items-center gap-2 border-b bg-background px-2 py-2 sm:px-3">
                 <Button variant="ghost" size="icon" className="rounded-full" aria-label="Exit this interview" title="Exit to your dashboard" onClick={onExit}>
                     <Icon name="back" />
                 </Button>
@@ -350,7 +337,7 @@ export function InterviewChat({ interviewId, onExit }: Props) {
                 <div className="min-w-0 flex-1">
                     <h1 className="truncate text-sm font-semibold">Interviewer</h1>
                     <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                        <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", hardcoreFailed ? "bg-destructive" : status === "streaming" ? "animate-pulse bg-foreground" : status === "completed" ? "bg-muted-foreground/40" : "bg-foreground/70")} />
+                        <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", status === "streaming" ? "animate-pulse bg-foreground" : status === "completed" ? "bg-muted-foreground/40" : "bg-foreground/70")} />
                         {STATUS_LABELS[status]}
                     </p>
                 </div>
@@ -416,17 +403,11 @@ export function InterviewChat({ interviewId, onExit }: Props) {
                     )}
                     {quotaLocked && <UpgradeNotice />}
                     {interviewOver && (
-                        <div role="status" className={cn("my-1 self-center rounded-2xl border px-3.5 py-2 text-center text-xs", hardcoreFailed ? "border-destructive bg-destructive/10 text-destructive" : "bg-muted/50 text-muted-foreground")}>
-                            {hardcoreFailed ? (
-                                <p className="font-semibold uppercase tracking-wide">Your run failed. Go and tell your mommy and cry about it.</p>
-                            ) : (
-                                <>
-                                    <p className="font-medium text-foreground">That was the whole interview.</p>
-                                    <p className="mt-1">
-                                        This run has asked every question in its plan, so there's nothing left to answer here. Press the <span className="font-medium text-foreground">✓</span> at the top right for your feedback, or start a new interview at a deeper level.
-                                    </p>
-                                </>
-                            )}
+                        <div role="status" className="my-1 self-center rounded-2xl border bg-muted/50 px-3.5 py-2 text-center text-xs text-muted-foreground">
+                            <p className="font-medium text-foreground">That was the whole interview.</p>
+                            <p className="mt-1">
+                                This run has asked every question in its plan, so there's nothing left to answer here. Press the <span className="font-medium text-foreground">✓</span> at the top right for your feedback, or start a new interview at a deeper level.
+                            </p>
                         </div>
                     )}
                     {status === "loading" && <p className="my-1 self-center text-xs text-muted-foreground">Starting…</p>}

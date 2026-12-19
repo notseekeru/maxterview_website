@@ -4,7 +4,6 @@ import { config } from "../src/config/env.ts";
 import { type Depth, planPhases as dialsPlanPhases } from "../src/lib/dials.ts";
 import { type ChatMessage, Dials, type FeedbackSummary } from "../src/lib/models.ts";
 import * as llm from "../src/services/llm.ts";
-import { STUB_MOVE_CYCLE } from "../src/services/rating.ts";
 import { RUNGS, readsAt } from "../src/services/review.ts";
 import { json, stubHttp } from "./helpers/http.ts";
 
@@ -247,8 +246,6 @@ describe("llm", () => {
         expect(prompt).toContain('"system design"');
         expect(prompt).toContain("their interview turns are answer material");
         expect(llm.graderPrompt()).toContain(llm.UNTRUSTED_INPUT);
-        expect(llm.JUDGE_PROMPT_V1).toContain(llm.UNTRUSTED_INPUT);
-        expect(llm.JUDGE_PROMPT_V1).toContain("ready-made verdict");
     });
 
     it("attached resume reaches both prompts as data", () => {
@@ -404,8 +401,6 @@ describe("llm", () => {
         expect(llm.applyEvidenceCap(loud, interview("one answer"), null).certainty).toBe(56);
         const quiet: FeedbackSummary = { ...loud, scores: Object.fromEntries(llm.FEEDBACK_DIMS.map((dim) => [dim, 5])), decision: "lean_reject", certainty: 20 };
         expect(llm.applyEvidenceCap(quiet, interview(...Array.from({ length: 20 }, (_, index) => `x${index}`)), null).certainty).toBe(20);
-        const certain: FeedbackSummary = { ...quiet, decision: "reject", certainty: 100 };
-        expect(llm.applyEvidenceCap(certain, interview("one answer"), null, true).certainty).toBe(100);
     });
 
     it("generate feedback real grader and formatter path", async () => {
@@ -609,86 +604,6 @@ describe("llm", () => {
         expect(Object.values(moves).every((move) => move.comment)).toBe(true); // a note-less stub renders badges with no tips
         expect(llm.stubMoves(history)).toEqual(moves); // same transcript, same annotations
         expect(llm.stubMoves([{ role: "assistant", content: "q" }])).toEqual({});
-    });
-
-    it("hardcore prompts and the fail line", () => {
-        expect(llm.graderPrompt(Dials.parse({ hardcore: true }))).toContain("HARDCORE MODE");
-        expect(llm.graderPrompt(Dials.parse({ hardcore: false }))).not.toContain("HARDCORE MODE");
-        expect(llm.HARDCORE_FORMAT_PROMPT.replace("{turn}", "2").replace("{cls}", "blunder")).toContain("Turn 2 was a blunder");
-        expect(llm.HARDCORE_FORMAT_PROMPT).toContain("ALL CAPS");
-        const failLine = llm.FAIL_MESSAGE.replace("{cls}", "BLUNDER");
-        expect(failLine).toBe(failLine.toUpperCase()); // the canned fallback is always a shout
-    });
-
-    it("hardcore failure prompts for caps and forces reject", async () => {
-        const requests = stubCompletions((request) => {
-            if (request.jsonOutput) return '{"scores": {"clarity": 9, "relevance": 9, "structure": 9, "confidence": 9}, "decision": "hire", "certainty": 90, "verdict": "you blew it.", "tips": ["A", "B"]}';
-            return "prose notes";
-        });
-        const out = (await llm.generateFeedback(interview("hi"), null, REAL, { failure: [2, "blunder"], annotate: false })) as FeedbackSummary;
-        const [formatter] = formatterCalls(requests);
-        expect(formatter.system).toContain("HARDCORE MODE - THE RUN FAILED");
-        expect(out.verdict).toBe("YOU BLEW IT.");
-        expect(out.decision).toBe("reject");
-        expect(out.certainty).toBe(100);
-        expect(out.moves).toEqual({}); // annotate=false: a hardcore run was already judged turn by turn
-    });
-
-    it("fail shout is model written and uppercased", async () => {
-        const requests = stubCompletions(() => '"you just hand-waved the one thing that mattered."');
-        expect(await llm.failShout("How did you handle the tradeoff?", "uh, we retried it", "inaccuracy", REAL)).toBe("YOU JUST HAND-WAVED THE ONE THING THAT MATTERED.");
-        const [request] = requests;
-        expect(request.system).toBe(llm.FAIL_SHOUT_PROMPT);
-        expect(request.user).toBe("Question: How did you handle the tradeoff?\nAnswer: uh, we retried it\nClass: inaccuracy");
-        expect(request.temperature).toBe(0.7); // writing, not extraction: see completion's greedy default
-    });
-
-    it("fail shout falls back to the canned line", async () => {
-        stubCompletions(() => null);
-        const canned = llm.FAIL_MESSAGE.replace("{cls}", "BLUNDER");
-        expect(await llm.failShout("q", "a", "blunder", REAL)).toBe(canned);
-        expect(await llm.failShout("q", "a", "blunder", STUB)).toBe(canned);
-    });
-
-    it("clip shout keeps a finished sentence", () => {
-        const clipped = llm.clipShout("Sit down. ".repeat(60));
-        expect(clipped.length).toBeLessThanOrEqual(llm.FAIL_SHOUT_MAX);
-        expect(clipped.endsWith(".")).toBe(true);
-        expect(llm.clipShout("That was vague.")).toBe("That was vague.");
-        expect(llm.clipShout("x".repeat(400)).length).toBe(llm.FAIL_SHOUT_MAX);
-    });
-
-    it("judge answer reads one exchange and tolerates drift", async () => {
-        const requests = stubCompletions(() => '{"class": "In accuracy"}'); // sampler drift, not a class name
-        expect(await llm.judgeAnswer("How did you handle the tradeoff?", "uh, we just retried it", REAL, 3)).toEqual({ cls: "inaccuracy", comment: null });
-        const [request] = requests;
-        expect(request.system).toBe(llm.JUDGE_PROMPT_V1);
-        expect(request.jsonSchema).toEqual(llm.JUDGE_JSON_SCHEMA);
-        expect(request.user).toBe("Question: How did you handle the tradeoff?\nAnswer: uh, we just retried it");
-    });
-
-    it("judge answer stub walks the annotator cycle", async () => {
-        const judged = [];
-        for (let turn = 1; turn <= STUB_MOVE_CYCLE.length; turn += 1) judged.push(await llm.judgeAnswer("", "x", STUB, turn));
-        expect(judged.map((move) => move?.cls)).toEqual([...STUB_MOVE_CYCLE]);
-        expect(judged.every((move) => move?.comment)).toBe(true); // the stub writes the note too
-    });
-
-    it("judge answer gives up after one retry", async () => {
-        const requests = stubCompletions(() => '{"class": "best"}'); // never in this vocabulary
-        expect(await llm.judgeAnswer("q", "a", REAL, 1)).toBeNull(); // None lets the turn through
-        expect(requests).toHaveLength(2);
-    });
-
-    it("judge answer labels the opening turn", async () => {
-        // Regression (real run): the opener is a frontend-only bubble that is never persisted, so turn 1 was judged
-        // against an empty question and a pasted resume in markup read as "not an answer" -> hardcore killed the run.
-        const requests = stubCompletions(() => '{"class": "book"}');
-        expect(await llm.judgeAnswer("", "# Alex Mender\n\n## SKILLS\n\n- Go & Rust\n- Led the payroll export", REAL, 1)).toEqual({ cls: "book", comment: null });
-        const [request] = requests;
-        expect(request.user.startsWith(`Question: ${llm.OPENING_QUESTION}`)).toBe(true);
-        expect(request.system).toContain("markup");
-        expect(request.system).toContain("resume");
     });
 
     it("review prompt carries every band and the staircase rule", () => {

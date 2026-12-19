@@ -32,7 +32,6 @@ export function CreateInterviewForm({ onCreated }: Props) {
     const [cynicism, setCynicism] = useState(1);
     const [brutallyHonest, setBrutallyHonest] = useState(false);
     const [humanMode, setHumanMode] = useState(true);
-    const [hardcore, setHardcore] = useState(false);
     const [depth, setDepth] = useState(1);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -70,7 +69,6 @@ export function CreateInterviewForm({ onCreated }: Props) {
             cynicism: CYNICISM[cynicism].value,
             brutally_honest: brutallyHonest,
             human_mode: humanMode,
-            hardcore,
             depth: DEPTHS[depth].value,
         };
     }
@@ -90,7 +88,6 @@ export function CreateInterviewForm({ onCreated }: Props) {
             cynicism: t.cynicism,
             brutally_honest: t.brutally_honest,
             human_mode: t.human_mode,
-            hardcore: t.hardcore,
             depth: t.depth,
             ...patch,
         };
@@ -126,7 +123,6 @@ export function CreateInterviewForm({ onCreated }: Props) {
         );
         setBrutallyHonest(t.brutally_honest);
         setHumanMode(t.human_mode);
-        setHardcore(t.hardcore);
         setDepth(
             Math.max(
                 0,
@@ -413,7 +409,6 @@ export function CreateInterviewForm({ onCreated }: Props) {
                             </div>
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
                                 <Toggle id="brutally_honest" checked={brutallyHonest} onChange={setBrutallyHonest} label="Brutally honest" />
-                                <Toggle id="hardcore" checked={hardcore} onChange={setHardcore} label="Hardcore" />
                                 <Toggle id="human_mode" checked={humanMode} onChange={setHumanMode} label="Human mode" />
                             </div>
                         </div>

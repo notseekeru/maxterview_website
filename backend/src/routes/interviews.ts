@@ -12,7 +12,7 @@ import { grade } from "../services/rating.ts";
 
 // Shared: a query that forgets a dial returns the field's default, so the row is silently wrong rather
 // than an error.
-const INTERVIEW_COLS = `id::text, owner_id, role, level, topic, resume_id::text, status, created_at, updated_at, failed_turn, failed_class, archived_at, ${DIAL_FIELDS.join(", ")}`;
+const INTERVIEW_COLS = `id::text, owner_id, role, level, topic, resume_id::text, status, created_at, updated_at, archived_at, ${DIAL_FIELDS.join(", ")}`;
 
 // AI HERE: main.py built these statements with an f-string. postgres.js cannot put a generated column
 // list inside a tagged template, so the text is built from constants here and handed to unsafe(), which
@@ -24,13 +24,13 @@ function unsafe(text: string, ...parameters: (string | number | boolean | null)[
 // Accuracy arrives only on the list query (from the feedback join); a row without the column reads as
 // ungraded, exactly as the model's None default did.
 function toInterview(row: Row): Interview {
-    return Interview.parse({ ...row, grade: grade(row.accuracy ?? null, row.failed_turn != null), plan: planPhases(row.depth) });
+    return Interview.parse({ ...row, grade: grade(row.accuracy ?? null), plan: planPhases(row.depth) });
 }
 
 const LIST = `
         SELECT i.id::text, i.owner_id, i.role, i.level, i.topic, i.resume_id::text, i.status, i.created_at, i.updated_at,
                ${DIAL_FIELDS.map((field) => `i.${field}`).join(", ")},
-               i.failed_turn, i.failed_class, i.archived_at,
+               i.archived_at,
                f.verdict AS verdict, f.decision AS decision, f.certainty AS certainty, f.accuracy AS accuracy
         FROM interviews i
         LEFT JOIN feedback f ON f.interview_id = i.id

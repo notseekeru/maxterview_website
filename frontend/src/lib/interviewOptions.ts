@@ -149,4 +149,4 @@ export function planTotals(depth: Depth): { questions: number; turns: number } {
     return { questions: c.rapport + c.background + c.competency + c.technical, turns: planBar(depth).reduce((n, s) => n + s.turns, 0) };
 }
 
-export const DIAL_FIELDS = ["company_size", "cynicism", "brutally_honest", "human_mode", "hardcore", "depth"] as const;
+export const DIAL_FIELDS = ["company_size", "cynicism", "brutally_honest", "human_mode", "depth"] as const;
