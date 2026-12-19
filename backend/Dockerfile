@@ -40,6 +40,12 @@ CMD ["node", "--run", "dev"]
 # APP_ENV is the deploy's to set: baking one here would decide production vs. development for every cluster.
 FROM runtime AS prod
 
+# Base image snapshots lag Debian point releases (deb12uN); patch OS packages at build.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold \
+        upgrade --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
